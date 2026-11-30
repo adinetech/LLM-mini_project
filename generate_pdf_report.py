@@ -1,6 +1,26 @@
+import html
+import os
 import fitz
+import pandas as pd
 
-html_content = r"""<!DOCTYPE html>
+
+def build_appendix_rows(dataset_path="data/dataset.csv"):
+    """Load the 30 parallel queries from dataset.csv for Appendix A."""
+    if not os.path.exists(dataset_path):
+        return ""
+    df = pd.read_csv(dataset_path)
+    rows_html = []
+    for _, row in df.iterrows():
+        q_id = html.escape(str(row["id"]))
+        intent = html.escape(str(row["intent"]))
+        en_text = html.escape(str(row["en"]))
+        rows_html.append(
+            f"<tr><td><strong>{q_id}</strong></td><td>{intent}</td><td>{en_text}</td></tr>"
+        )
+    return "\n".join(rows_html)
+
+
+HTML_TEMPLATE = r"""<!DOCTYPE html>
 <html>
 <head>
 <meta charset="utf-8">
@@ -11,8 +31,8 @@ html_content = r"""<!DOCTYPE html>
   }
   body {
     font-family: sans-serif;
-    font-size: 9.6pt;
-    line-height: 1.38;
+    font-size: 10.4pt;
+    line-height: 1.42;
     color: #111111;
     margin: 0;
     padding: 0;
@@ -30,10 +50,26 @@ html_content = r"""<!DOCTYPE html>
     background-color: #f6f8fa;
     border-left: 3.5px solid #1a56db;
     font-size: 8.1pt;
-    line-height: 1.4;
+    line-height: 1.42;
   }
   .meta-box strong {
     color: #0d2137;
+  }
+  .toc-box {
+    margin: 6px 0 8px 0;
+    padding: 6px 8px;
+    background-color: #fbfcfd;
+    border: 1px solid #d0d7de;
+    border-radius: 3px;
+    font-size: 8.2pt;
+    line-height: 1.38;
+  }
+  .toc-title {
+    font-weight: bold;
+    color: #0d2137;
+    margin-bottom: 3px;
+    border-bottom: 1px solid #e1e4e8;
+    padding-bottom: 2px;
   }
   hr {
     border: none;
@@ -50,14 +86,14 @@ html_content = r"""<!DOCTYPE html>
     padding-bottom: 2px;
   }
   h3 {
-    font-size: 9.6pt;
+    font-size: 9.7pt;
     line-height: 1.24;
     margin: 8px 0 3.5px 0;
     font-weight: bold;
     color: #1f2937;
   }
   h4 {
-    font-size: 8.7pt;
+    font-size: 8.8pt;
     line-height: 1.24;
     margin: 6px 0 2.5px 0;
     font-weight: bold;
@@ -73,7 +109,7 @@ html_content = r"""<!DOCTYPE html>
   }
   li {
     margin-bottom: 3px;
-    line-height: 1.32;
+    line-height: 1.34;
   }
   table {
     width: 100%;
@@ -127,8 +163,8 @@ html_content = r"""<!DOCTYPE html>
     border-left: 3px solid #1a56db;
     padding: 5px 7px;
     margin: 6px 0;
-    font-size: 8.0pt;
-    line-height: 1.3;
+    font-size: 8.1pt;
+    line-height: 1.32;
   }
   .callout-title {
     font-weight: bold;
@@ -170,39 +206,52 @@ html_content = r"""<!DOCTYPE html>
   <strong>Interactive Colab Notebook:</strong> <a href="https://colab.research.google.com/drive/1dwSxuGSHwO1t9HedjU5-ZbxrldAT24oa?usp=sharing">https://colab.research.google.com/drive/1dwSxuGSHwO1t9HedjU5-ZbxrldAT24oa?usp=sharing</a>
 </div>
 
+<div class="toc-box">
+  <div class="toc-title">Report Structure &amp; Evaluation Scope</div>
+  <strong>Executive Summary</strong> — Two-layer problem framing &amp; principal empirical findings<br>
+  <strong>Section 1</strong> — Experimental Dataset, Script Diversity, &amp; Quantitative Metrics<br>
+  <strong>Section 2</strong> — Subword Tokenizer Architecture &amp; Compression Benchmarking<br>
+  <strong>Section 3</strong> — Financial Modeling, Multi-Tier Scale Projections, &amp; the Indic Token Tax<br>
+  <strong>Section 4</strong> — Cross-Lingual Embedding Alignment, Retrieval Ranking, &amp; Anisotropy<br>
+  <strong>Section 5</strong> — Root-Cause UTF-8 Byte Fragmentation &amp; Transformer Compute Impact<br>
+  <strong>Section 6</strong> — Reproducible Software Architecture &amp; Interactive Dashboard<br>
+  <strong>Section 7</strong> — Production Design Patterns &amp; Viva Defense Guide<br>
+  <strong>Appendix A</strong> — Complete 30-Query Citizen-Service Corpus Reference
+</div>
+
 <hr>
 
 <h2>Executive Summary</h2>
 <p>
-This technical report documents the experimental design, quantitative benchmarking, and architectural analysis of multilingual Large Language Model (LLM) pipelines when deployed across Indian languages. As conversational AI and Retrieval-Augmented Generation (RAG) assistants are increasingly integrated into public-facing digital services—such as agricultural advisory portals, fisheries licensing desks, and welfare grievance systems—they must reliably serve citizens in regional scripts rather than assuming English fluency. However, while modern foundational models and dense encoders are marketed as broadly multilingual, standard subword tokenization algorithms and embedding vector spaces frequently exhibit severe structural disparities on non-Latin scripts.
+This technical evaluation report presents an end-to-end empirical investigation of multilingual Large Language Model (LLM) infrastructure when deployed across major Indian languages. As conversational assistants and semantic search engines are adopted across public-facing Digital Public Infrastructure (DPI)—including agricultural advisory portals, fisheries licensing systems, and rural welfare grievance desks—they must serve citizens reliably in regional scripts rather than assuming English literacy. Yet despite being marketed as broadly multilingual, widely used subword tokenizers and dense embedding encoders exhibit sharp structural inequities when processing non-Latin scripts.
 </p>
 <p>
-Specifically, our investigation isolates failures across two distinct architectural layers of a multilingual AI stack:
-</p>
-<ol>
-  <li><strong>The Lexical / Tokenizer Layer:</strong> How raw UTF-8 text is segmented into discrete token IDs before entering a Transformer. When a tokenizer's merge vocabulary is dominated by Latin-script data, non-Latin scripts experience acute token inflation—referred to as the <em>"Indic Token Tax"</em>—alongside byte-level fragmentation, inflated API inference billing, quadratic attention overhead, and rapid context window exhaustion.</li>
-  <li><strong>The Semantic / Embedding Layer:</strong> How a dense sentence encoder maps parallel meanings across languages into a shared geometric vector space. When an embedding model fails to establish strong cross-lingual bridges for lower-resource scripts, queries cluster by surface script identity rather than semantic intent, causing cross-lingual search and FAQ matching to collapse.</li>
-</ol>
-<p>
-To measure both layers under controlled, reproducible conditions, we evaluated a 30-query parallel citizen-service benchmark across four languages: <strong>English (en)</strong>, <strong>Hindi (hi)</strong>, <strong>Bengali (bn)</strong>, and <strong>Tamil (ta)</strong>, spanning three operational intents: <em>Scheme enquiry</em>, <em>Status complaint</em>, and <em>Office lookup</em>.
-</p>
-<p>
-Our empirical pipeline spans four integrated analytical stages:
+Our investigation isolates failures across two distinct architectural layers of a production multilingual AI pipeline:
 </p>
 <ol>
-  <li><strong>Subword Tokenizer Benchmarking:</strong> Head-to-head evaluation of Byte-Pair Encoding (<code>cl100k_base</code> / OpenAI), SentencePiece Unigram LM (<code>xlm-roberta-base</code>), and WordPiece (<code>bert-base-multilingual-cased</code> / mBERT).</li>
-  <li><strong>Financial Cost Modeling:</strong> Monthly inference cost simulation across 50,000 queries at $2.50 per 1M tokens (converted to INR at ₹84.0/USD) to quantify the economic surcharge imposed on regional-language deployments.</li>
-  <li><strong>Cross-Lingual Dense Vector Retrieval:</strong> Quantitative comparison between <code>paraphrase-multilingual-MiniLM-L12-v2</code> and <code>intfloat/multilingual-e5-small</code> using $L_2$-normalized cosine similarity, separation margins, and Rank-1 / Rank-3 retrieval accuracies.</li>
-  <li><strong>UTF-8 Byte-Fallback Decomposition:</strong> Low-level inspection of token byte buffers to expose why BPE shatters Indic characters into invalid UTF-8 fragments and how that degrades downstream Transformer execution.</li>
+  <li><strong>The Lexical / Tokenizer Layer:</strong> Before a Transformer processes a single neuron activation, raw UTF-8 text must be segmented into integer token IDs. When a tokenizer's merge table is dominated by English and Latin web corpora, Indic scripts suffer extreme token inflation—termed the <em>"Indic Token Tax"</em>—alongside invalid UTF-8 byte-fallback fragmentation, inflated API inference billing, quadratic attention overhead, and severe context-window starvation.</li>
+  <li><strong>The Semantic / Embedding Layer:</strong> In cross-lingual Retrieval-Augmented Generation (RAG) and FAQ search, a sentence encoder must map identical meanings across languages into adjacent coordinates in a shared vector space. When an encoder lacks robust cross-lingual alignment for lower-resource scripts, queries cluster around surface alphabet identity rather than underlying intent, causing semantic retrieval accuracy to collapse.</li>
 </ol>
 <p>
-Key empirical conclusions established by our experiments include:
+To measure both layers under strictly controlled conditions, we executed a four-stage empirical benchmark over a 30-query parallel citizen-service corpus spanning four languages—<strong>English (en)</strong>, <strong>Hindi (hi)</strong>, <strong>Bengali (bn)</strong>, and <strong>Tamil (ta)</strong>—and three administrative intent categories: <em>Scheme enquiry</em>, <em>Status complaint</em>, and <em>Office lookup</em>.
+</p>
+<p>
+Our four-stage evaluation pipeline covers:
+</p>
+<ol>
+  <li><strong>Subword Tokenizer Compression Benchmarking:</strong> Quantitative evaluation of Byte-Pair Encoding (<code>cl100k_base</code> / OpenAI), SentencePiece Unigram LM (<code>xlm-roberta-base</code>), and WordPiece (<code>bert-base-multilingual-cased</code> / mBERT).</li>
+  <li><strong>Financial Cost &amp; Scale Modeling:</strong> Monthly and annual API cost modeling at $2.50 per 1M tokens (converted at ₹84.0/USD) across pilot (50k), departmental (500k), and state-scale (10M queries/month) deployments.</li>
+  <li><strong>Cross-Lingual Dense Vector Retrieval:</strong> Side-by-side ranking benchmark comparing <code>paraphrase-multilingual-MiniLM-L12-v2</code> and <code>intfloat/multilingual-e5-small</code> via $L_2$-normalized cosine similarity, separation margins, and Rank-1 / Rank-3 accuracies.</li>
+  <li><strong>UTF-8 Byte-Buffer Forensics:</strong> Byte-level decoding inspection exposing why BPE shatters 3-byte Indic characters into broken byte tokens and how that inflates Transformer compute and KV-cache memory.</li>
+</ol>
+<p>
+Summary of principal empirical findings:
 </p>
 <ul>
-  <li><strong>Extreme Token Inflation under BPE:</strong> Relative to the English baseline (10.77 tokens/sentence), BPE <code>cl100k_base</code> expands Hindi by <strong>5.03x</strong> (53.53 tokens), Bengali by <strong>5.94x</strong> (63.77 tokens), and Tamil by <strong>7.40x</strong> (78.80 tokens), peaking at <strong>9.40x</strong> on individual queries. By contrast, SentencePiece (<code>xlm-roberta-base</code>) maintains near-parity at <strong>1.18x–1.28x</strong>.</li>
-  <li><strong>Compounded Economic Surcharges:</strong> At 50,000 queries/month, Tamil input tokenization costs $9.85/month under BPE versus $1.35/month for English—a <strong>630% surcharge</strong> (+₹714.35/month). Under SentencePiece, Tamil costs only $1.98/month (+₹29.40 over English).</li>
-  <li><strong>Catastrophic Cross-Lingual Collapse in MiniLM:</strong> While performing well on Hindi (Rank-1 accuracy 100.0%, margin +0.597), <code>MiniLM-Multilingual</code> collapses on Bengali (Rank-1 accuracy <strong>56.7%</strong>, margin <strong>-0.256</strong>) and Tamil (Rank-1 accuracy <strong>36.7%</strong>, margin <strong>-0.489</strong>), meaning unrelated within-language queries score higher than true English translations. <code>Multilingual-E5-Small</code> restores positive separation margins (+0.065 to +0.109) and achieves <strong>100.0%</strong> Rank-1 accuracy in Hindi and Bengali and <strong>93.3%</strong> in Tamil.</li>
-  <li><strong>Byte-Level Token Fragmentation:</strong> Across the five most inflated Tamil queries in BPE, <strong>86.7% to 94.3%</strong> of all emitted tokens are incomplete UTF-8 byte fragments rather than valid Unicode characters, magnifying self-attention FLOPs by roughly <strong>54.8x</strong> and shrinking effective context windows by ~85%.</li>
+  <li><strong>Severe BPE Token Inflation:</strong> Compared to the English baseline (10.77 tokens/sentence), BPE <code>cl100k_base</code> inflates Hindi by <strong>5.03x</strong> (53.53 tokens), Bengali by <strong>5.94x</strong> (63.77 tokens), and Tamil by <strong>7.40x</strong> (78.80 tokens), peaking at <strong>9.40x</strong> on individual queries. SentencePiece (<code>xlm-roberta-base</code>) preserves near-parity at <strong>1.18x–1.28x</strong>.</li>
+  <li><strong>Compounded API Surcharges:</strong> At 50,000 queries/month, Tamil input tokenization costs $9.85/month under BPE versus $1.35/month for English—a <strong>+630% surcharge</strong> (+₹714.35/month). Under SentencePiece, Tamil costs just $1.98/month (+₹29.40 over English).</li>
+  <li><strong>Cross-Lingual Collapse in MiniLM:</strong> While accurate on Hindi (Rank-1 accuracy 100.0%, margin +0.597), <code>MiniLM-Multilingual</code> collapses on Bengali (Rank-1 accuracy <strong>56.7%</strong>, margin <strong>-0.256</strong>) and Tamil (Rank-1 accuracy <strong>36.7%</strong>, margin <strong>-0.489</strong>), scoring unrelated same-script pairs higher than true translations. <code>Multilingual-E5-Small</code> restores positive separation margins (+0.065 to +0.109) and achieves <strong>100.0%</strong> Rank-1 accuracy in Hindi and Bengali and <strong>93.3%</strong> in Tamil.</li>
+  <li><strong>Acute UTF-8 Byte Fragmentation:</strong> Across the five worst Tamil queries under BPE, <strong>86.7% to 94.3%</strong> of all emitted tokens are incomplete UTF-8 byte fragments, magnifying Transformer self-attention FLOPs by roughly <strong>54.8x</strong> and shrinking an 8,192-token context window by ~85%.</li>
 </ul>
 
 <hr>
@@ -210,17 +259,17 @@ Key empirical conclusions established by our experiments include:
 <h2>1. Experimental Dataset &amp; Evaluation Methodology</h2>
 <h3>1.1 Motivation for Controlled Parallel Benchmarking</h3>
 <p>
-Evaluating multilingual NLP models on unrelated corpora (e.g., comparing English news articles against Tamil social media posts) introduces confounding variables such as sentence length, syntactic complexity, and domain vocabulary. To eliminate these confounders, this project adopts a <strong>strictly parallel corpus design</strong>: every query expresses the exact same administrative intent across all four languages. Consequently, any observed divergence in token counts, financial cost, or embedding similarity is directly attributable to script encoding, tokenizer vocabulary coverage, and cross-lingual representation quality.
+A common flaw in ad-hoc multilingual benchmarking is comparing unrelated text samples across languages (for example, evaluating English Wikipedia paragraphs alongside regional news headlines). Such comparisons conflate linguistic differences with variations in topic, vocabulary difficulty, and sentence length. To isolate pure tokenizer and embedding behavior, our study employs a <strong>strictly parallel corpus design</strong>: every test item expresses the exact same citizen question across all four languages. Any observed divergence in token count, monthly API cost, or retrieval score is therefore caused directly by script encoding, tokenizer vocabulary coverage, and cross-lingual vector alignment.
 </p>
 
 <h3>1.2 Citizen-Service Parallel Corpus Architecture</h3>
 <p>
-The benchmark corpus (<code>dataset.csv</code>, shape 30 × 6) models real-world citizen inquiries directed toward Indian agricultural, fisheries, and rural welfare service desks. The 30 parallel items (<code>P1</code>–<code>P30</code>) are balanced evenly across three operational intent categories (10 queries per intent):
+The benchmark corpus (<code>dataset.csv</code>, shape 30 × 6 with columns <code>id</code>, <code>intent</code>, <code>en</code>, <code>hi</code>, <code>bn</code>, <code>ta</code>) models realistic citizen requests submitted to Indian rural welfare, agriculture, and fisheries service portals. The 30 queries (<code>P1</code>–<code>P30</code>) are evenly stratified into three operational intent classes (10 queries each):
 </p>
 <ul>
-  <li><strong>Scheme enquiry (10 queries):</strong> Informational requests covering eligibility rules, required paperwork, and application workflows for welfare schemes such as crop insurance, solar irrigation subsidies, Kisan Credit Cards, and organic farming certification.</li>
-  <li><strong>Status complaint (10 queries):</strong> Citizen grievances involving pending boat engine subsidies, delayed flood compensation, reduced subsidy disbursements, biometric voucher failures, and rejected diesel claims.</li>
-  <li><strong>Office lookup (10 queries):</strong> Operational queries seeking the exact issuing office, verification counter, veterinary dispensary, or grievance contact officer.</li>
+  <li><strong>Scheme enquiry (10 queries):</strong> Citizens asking about eligibility rules, documentation checklists, and subsidy percentages for welfare schemes such as crop insurance, solar irrigation pumps, Kisan Credit Cards, and drip irrigation.</li>
+  <li><strong>Status complaint (10 queries):</strong> Citizens reporting delayed boat engine subsidies, reduced account disbursements, biometric voucher failures, flood compensation delays, and rejected diesel claims.</li>
+  <li><strong>Office lookup (10 queries):</strong> Citizens locating physical service desks—fishing licence offices, soil testing centres, veterinary dispensaries, land verification counters, and cyclone relief officers.</li>
 </ul>
 
 <p class="caption">Table 1: Representative parallel queries across all three administrative intents in <code>dataset.csv</code>.</p>
@@ -248,51 +297,99 @@ The benchmark corpus (<code>dataset.csv</code>, shape 30 × 6) models real-world
       <td>Which counter verifies land ownership papers for crop loans?</td>
       <td><strong>HI:</strong> फसल ऋण के लिए भूमि स्वामित्व दस्तावेजों का सत्यापन किस काउंटर पर होता है?<br><strong>BN:</strong> ফসল ঋণের জন্য জমির মালিকানার নথি কোন কাউন্টারে যাচাই করা হয়?<br><strong>TA:</strong> பயிர் கடனுக்கான நில உரிமை ஆவணங்களை எந்த கவுண்டரில் சரிபார்க்கிறார்கள்?</td>
     </tr>
+    <tr>
+      <td><strong>P28</strong><br>Office lookup</td>
+      <td>Who is the contact officer for coastal cyclone compensation?</td>
+      <td><strong>HI:</strong> तटीय चक्रवात मुआवजे के लिए संपर्क अधिकारी कौन हैं?<br><strong>BN:</strong> উপকূলীয় ঘূর্ণিঝড়ের ক্ষতিপূরণের জন্য যোগাযোগের কর্মকর্তা কে?<br><strong>TA:</strong> கடலோர புயல் இழப்பீட்டிற்கான தொடர்பு அதிகாரி யார்?</td>
+    </tr>
   </tbody>
 </table>
 
 <h3>1.3 Linguistic &amp; Script Diversity</h3>
 <p>
-The four evaluated languages span distinct writing systems, language families, and morphological structures:
+The four target languages were chosen to test distinct writing systems, language families, and morphological patterns:
 </p>
 <ul>
-  <li><strong>English (<code>en</code>):</strong> Germanic language using the 26-letter Latin alphabet with analytic word boundaries separated by spaces and 1-byte ASCII encoding. Serves as the reference baseline.</li>
-  <li><strong>Hindi (<code>hi</code>):</strong> Indo-Aryan language written in the <em>Devanagari</em> abugida script, featuring consonant-vowel diacritics (<em>matras</em>), conjunct ligatures, and 3-byte UTF-8 encoding per code point.</li>
-  <li><strong>Bengali (<code>bn</code>):</strong> Eastern Indo-Aryan language written in the <em>Bengali-Assamese</em> abugida script, characterized by complex stacked consonant conjuncts and 3-byte UTF-8 characters.</li>
-  <li><strong>Tamil (<code>ta</code>):</strong> Southern Dravidian language written in the <em>Tamil</em> script. Unlike Indo-Aryan languages, Tamil is heavily <strong>agglutinative</strong>—grammatical case, tense, and prepositions attach directly to root nouns and verbs as long multi-syllabic suffixes, increasing word length and vocabulary sparsity.</li>
+  <li><strong>English (<code>en</code>):</strong> Analytic Germanic language written in the 26-letter Latin alphabet with space-delimited word boundaries and 1-byte ASCII encoding. Serves as the <code>1.00x</code> baseline.</li>
+  <li><strong>Hindi (<code>hi</code>):</strong> Indo-Aryan language written in the <em>Devanagari</em> abugida script, featuring consonant bases modified by dependent vowel marks (<em>matras</em>) and conjunct ligatures, encoded in 3-byte UTF-8 sequences.</li>
+  <li><strong>Bengali (<code>bn</code>):</strong> Eastern Indo-Aryan language written in the <em>Bengali-Assamese</em> abugida script, notable for frequent stacked consonant conjuncts and 3-byte UTF-8 characters.</li>
+  <li><strong>Tamil (<code>ta</code>):</strong> Southern Dravidian language written in the <em>Tamil</em> script. Unlike Indo-Aryan languages, Tamil is strongly <strong>agglutinative</strong>: tense markers, case endings, and postpositions fuse directly onto root stems, creating long compound words that rarely appear intact in English-dominated subword vocabularies.</li>
 </ul>
 
 <h3>1.4 Quantitative Evaluation Metrics</h3>
 <p>
-For every sentence <i>s</i><sub><i>i,l</i></sub> (query index <i>i</i> ∈ {1..30}, language <i>l</i> ∈ {en, hi, bn, ta}) and tokenizer <i>T</i>, we measure:
+For every sentence <i>s</i><sub><i>i,l</i></sub> (query index <i>i</i> ∈ {1..30}, language <i>l</i> ∈ {en, hi, bn, ta}) and tokenizer <i>T</i>, we record:
 </p>
 <ul>
-  <li><strong>Token Count (<i>N</i><sub>tok</sub>):</strong> Total subword or byte tokens produced when encoding <i>s</i><sub><i>i,l</i></sub> without adding special tokens (<code>[CLS]</code>, <code>[SEP]</code>, <code>&lt;s&gt;</code>) so compression comparisons remain fair across tokenizers.</li>
-  <li><strong>Characters-per-Token (<i>C/T</i>):</strong> <code>len(text) / N_tok</code>. Measures linguistic granularity. Values above 3.0 indicate word/stem-level tokens; values below 1.0 prove that individual characters are being split across multiple tokens.</li>
-  <li><strong>Bytes-per-Token (<i>B/T</i>):</strong> <code>len(text.encode("utf-8")) / N_tok</code>. Measures raw information compression efficiency over UTF-8 byte streams.</li>
-  <li><strong>Token Premium (TP):</strong> <i>N</i>(<i>s</i><sub><i>i,l</i></sub>, <i>T</i>) / <i>N</i>(<i>s</i><sub><i>i</i>,en</sub>, <i>T</i>). Normalizes each language's token count against its exact English counterpart on the same tokenizer (English = 1.00x).</li>
-  <li><strong>Cosine Similarity &amp; Separation Margin (Δ):</strong> With $L_2$-normalized embeddings (||<b>u</b>||<sub>2</sub> = 1), cosine similarity simplifies to the matrix dot product <b>u</b> · <b>v</b>. We compare average parallel similarity <i>S̄</i><sub>parallel</sub> (across the 30 true translation pairs) against average unrelated within-language similarity <i>S̄</i><sub>unrelated</sub> (across all 435 upper-triangular pairs per language), defining Margin Δ = <i>S̄</i><sub>parallel</sub> - <i>S̄</i><sub>unrelated</sub>.</li>
-  <li><strong>Rank-1 &amp; Rank-3 Retrieval Accuracy:</strong> For each Indian query, all 30 English sentences are ranked by descending cosine similarity. Rank-1 checks whether the exact parallel English sentence ranks first; Rank-3 checks whether it appears within the top three retrieved candidates.</li>
+  <li><strong>Token Count (<i>N</i><sub>tok</sub>):</strong> Number of subword or byte tokens emitted for <i>s</i><sub><i>i,l</i></sub> with <code>add_special_tokens=False</code> so boundary tokens (<code>[CLS]</code>, <code>&lt;s&gt;</code>) do not skew short-query ratios.</li>
+  <li><strong>Characters-per-Token (<i>C/T</i>):</strong> <code>len(text) / N_tok</code>. Values ≥ 3.0 reflect word/stem-level compression; values &lt; 1.0 prove that single Unicode characters are being split across multiple token IDs.</li>
+  <li><strong>Bytes-per-Token (<i>B/T</i>):</strong> <code>len(text.encode("utf-8")) / N_tok</code>. Quantifies raw compression efficiency across UTF-8 byte streams.</li>
+  <li><strong>Token Premium (TP):</strong> <i>N</i>(<i>s</i><sub><i>i,l</i></sub>, <i>T</i>) / <i>N</i>(<i>s</i><sub><i>i</i>,en</sub>, <i>T</i>). Expresses the token inflation factor relative to the exact English translation on the same tokenizer.</li>
+  <li><strong>Cosine Similarity &amp; Separation Margin (Δ):</strong> On $L_2$-normalized embeddings (||<b>u</b>||<sub>2</sub> = 1), cosine similarity equals the dot product <b>u</b> · <b>v</b>. We compare mean parallel similarity <i>S̄</i><sub>parallel</sub> (30 true translations) against mean unrelated within-language similarity <i>S̄</i><sub>unrelated</sub> (435 upper-triangular pairs per language), defining Margin Δ = <i>S̄</i><sub>parallel</sub> - <i>S̄</i><sub>unrelated</sub>.</li>
+  <li><strong>Rank-1 &amp; Rank-3 Accuracy:</strong> Percentage of the 30 Indic queries whose exact English counterpart ranks #1 (Rank-1) or within the top 3 (Rank-3) across the 30-sentence English candidate pool.</li>
 </ul>
 
 <hr>
 
 <h2>2. Tokenizer Architecture &amp; Inefficiency Benchmarking</h2>
-<h3>2.1 Mechanics of the Three Evaluated Tokenizers</h3>
+<h3>2.1 Architectural Comparison of the Three Tokenizers</h3>
 <p>
-Modern LLMs do not operate on raw characters or full dictionary words; instead, they rely on subword segmentation algorithms that balance vocabulary memory against sequence length. Critically, a tokenizer's efficiency for a given script is locked in during its offline vocabulary construction phase:
+Subword tokenizers strike a balance between character-level sequences (tiny vocabulary, very long sequences) and whole-word dictionaries (huge vocabulary, out-of-vocabulary failures). However, the training algorithm and corpus balance dictate how fairly non-Latin scripts are treated:
 </p>
-<ul>
-  <li><strong>Byte-Pair Encoding — BPE (<code>cl100k_base</code> via <code>tiktoken</code>):</strong> Used by OpenAI GPT-3.5-Turbo and GPT-4 with a ~100k token vocabulary. Byte-level BPE starts from a base vocabulary of all 256 raw single-byte values and greedily merges the most frequently co-occurring adjacent byte pairs across its training corpus. Because the training distribution is heavily skewed toward English code and prose, multi-byte Indic character pairs rarely surpass the merge threshold, leaving Indic words unmerged.</li>
-  <li><strong>SentencePiece Unigram LM (<code>xlm-roberta-base</code>):</strong> Uses a 250,000-token vocabulary trained across 100 languages with temperature-sampled multilingual balancing so low-resource languages are upsampled. Rather than bottom-up greedy merging, Unigram LM initializes a large candidate symbol set and probabilistically prunes subwords that minimally raise corpus perplexity, retaining whole Indic syllables and common morphemes prefixed with the whitespace marker <code>▁</code>.</li>
-  <li><strong>WordPiece (<code>bert-base-multilingual-cased</code> / mBERT):</strong> Employs a ~119.5k cased multilingual vocabulary. WordPiece selects subword merges that maximize the likelihood of the training corpus given a unigram language model (marking non-initial continuations with <code>##</code>). Because its vocabulary is roughly half the size of XLM-R's and shares capacity across 104 languages, Indic coverage is moderate—better than BPE, yet significantly coarser than SentencePiece.</li>
-</ul>
+
+<p class="caption">Table 2: Structural comparison of the three evaluated subword tokenizers.</p>
+<table>
+  <thead>
+    <tr>
+      <th>Property</th>
+      <th>BPE (<code>cl100k_base</code>)</th>
+      <th>SentencePiece (<code>xlm-roberta-base</code>)</th>
+      <th>WordPiece (<code>mBERT</code>)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>Algorithm</strong></td>
+      <td>Byte-level Byte-Pair Encoding</td>
+      <td>Unigram Language Model</td>
+      <td>Likelihood-based WordPiece</td>
+    </tr>
+    <tr>
+      <td><strong>Model Ecosystem</strong></td>
+      <td>OpenAI GPT-3.5 / GPT-4 (<code>tiktoken</code>)</td>
+      <td>XLM-RoBERTa (100 languages)</td>
+      <td>Multilingual BERT (104 languages)</td>
+    </tr>
+    <tr>
+      <td><strong>Vocab Size</strong></td>
+      <td>~100,000 tokens</td>
+      <td>250,000 tokens</td>
+      <td>~119,547 tokens</td>
+    </tr>
+    <tr>
+      <td><strong>Boundary Convention</strong></td>
+      <td>Leading space merged into byte token</td>
+      <td><code>▁</code> prefix for word boundaries</td>
+      <td><code>##</code> prefix for subword continuations</td>
+    </tr>
+    <tr>
+      <td><strong>Fallback &amp; Indic Bias</strong></td>
+      <td>Raw UTF-8 byte fallback; heavily English-skewed merges</td>
+      <td>Temperature-sampled multilingual training; rich Indic syllabic tokens</td>
+      <td>Balanced Wikipedia pre-training; moderate Indic coverage</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>
+In <strong>BPE</strong>, tokenization begins with 256 single-byte tokens and iteratively merges the most frequent adjacent byte pairs observed in training text. When a script like Tamil or Bengali makes up a tiny fraction of the training corpus, its multi-byte sequences fail to accumulate enough merge frequency, leaving them stranded near the raw byte level. By contrast, <strong>SentencePiece Unigram LM</strong> starts with an oversized candidate symbol set derived from temperature-upsampled multilingual data and iteratively prunes only those subwords whose removal minimally increases overall corpus perplexity—preserving intact Indic syllables and suffixes.
+</p>
 
 <h3>2.2 Measured Empirical Tokenization Metrics</h3>
 <p>
-Table 2 summarizes the mean tokenization metrics across all 30 parallel sentences (Cell 3 of <code>llm_project.ipynb</code> and <code>results/token_metrics.csv</code>).
+Table 3 reports the mean tokenization statistics across all 30 parallel queries (Cell 3 of <code>llm_project.ipynb</code> and <code>results/token_metrics.csv</code>).
 </p>
-<p class="caption">Table 2: Empirical tokenization metrics measured across 30 parallel queries per language.</p>
+<p class="caption">Table 3: Empirical tokenization metrics measured across 30 parallel queries per language.</p>
 <table>
   <thead>
     <tr>
@@ -406,9 +503,9 @@ Table 2 summarizes the mean tokenization metrics across all 30 parallel sentence
 
 <h3>2.3 Analytical Observations on Compression Disparities</h3>
 <ul>
-  <li><strong>Sub-Character Compression Inversion in BPE:</strong> For English, BPE achieves 5.19 characters per token—nearly an entire word per token. For Hindi, efficiency drops by 5x to 1.01 characters per token. For Bengali (<strong>0.81</strong>) and Tamil (<strong>0.73</strong>), <i>C/T</i> falls strictly below 1.0, proving that BPE spends more than one token on average just to represent a single Unicode character.</li>
-  <li><strong>Syllable-Level Compression in SentencePiece:</strong> Under XLM-R, bytes per token rises to <strong>9.41</strong> for Hindi, <strong>8.49</strong> for Bengali, and <strong>10.11</strong> for Tamil. Because each Indic character requires 3 UTF-8 bytes, 10.11 bytes/token indicates that XLM-R routinely packs 3 to 4 Indic characters (complete syllables and case suffixes) into a single token ID.</li>
-  <li><strong>Why Tamil Suffers Most under BPE:</strong> Although Hindi, Bengali, and Tamil all use 3-byte UTF-8 encodings, Tamil suffers a 7.40x average premium versus Hindi's 5.03x. Two factors drive this gap: (1) lower representation of Tamil in English-dominated web crawls used to train <code>cl100k_base</code>, and (2) Tamil's agglutinative morphology, which attaches multiple suffixes directly onto nouns and verbs, producing longer continuous character strings with almost no pre-merged byte entries.</li>
+  <li><strong>Sub-Character Compression Inversion in BPE:</strong> In English, BPE averages 5.19 characters per token. In Hindi, this plunges 5x to 1.01 characters/token. In Bengali (<strong>0.81</strong>) and Tamil (<strong>0.73</strong>), <i>C/T</i> drops strictly below 1.0, proving that BPE spends more than one token on average just to represent a single Unicode character.</li>
+  <li><strong>Syllable-Level Compression in SentencePiece:</strong> Under XLM-R, bytes per token climbs to <strong>9.41</strong> for Hindi, <strong>8.49</strong> for Bengali, and <strong>10.11</strong> for Tamil. Because every Indic code point occupies 3 UTF-8 bytes, 10.11 bytes/token confirms that XLM-R packs 3 to 4 Indic characters (complete syllables and agglutinative suffixes) into each token.</li>
+  <li><strong>WordPiece as an Intermediate Baseline:</strong> mBERT holds a steady ~2.0x token premium across Hindi (1.99x), Bengali (2.11x), and Tamil (2.12x)—avoiding BPE's byte-fallback collapse, yet still consuming roughly 50%–60% more tokens than XLM-R due to its smaller 119.5k shared vocabulary.</li>
 </ul>
 
 <h3>2.4 Visual Token Premium Comparison</h3>
@@ -417,15 +514,15 @@ Table 2 summarizes the mean tokenization metrics across all 30 parallel sentence
   <div class="caption">Figure 1: Mean Token Premium (Language Tokens / English Tokens) across the 30-query parallel benchmark.</div>
 </div>
 <p>
-Figure 1 clearly illustrates the architectural divide across the three tokenizers. The dashed horizontal line marks the <code>1.00x</code> English baseline. SentencePiece hugs the baseline across every language (<code>1.18x</code> to <code>1.28x</code>), WordPiece sits in a stable middle band (~<code>2.0x</code>), whereas BPE exhibits a steep staircase penalty climbing from <code>5.03x</code> (Hindi) to <code>5.94x</code> (Bengali) and <code>7.40x</code> (Tamil).
+Figure 1 illustrates the stark bifurcation across tokenizer families. Against the dashed <code>1.00x</code> English baseline, SentencePiece tracks close to parity across all scripts (<code>1.18x</code>–<code>1.28x</code>), WordPiece forms a flat ~<code>2.0x</code> tier, and BPE escalates steeply from <code>5.03x</code> (Hindi) to <code>5.94x</code> (Bengali) and <code>7.40x</code> (Tamil).
 </p>
 
 <hr>
 
 <h2>3. Financial Modeling &amp; Economic Viability: "The Indic Token Tax"</h2>
-<h3>3.1 Cost Modeling Formulation &amp; Parameters</h3>
+<h3>3.1 Cost Modeling Formulation &amp; Worked Calculation</h3>
 <p>
-Commercial LLM APIs price usage strictly per million tokens processed rather than per user query or semantic message. Consequently, tokenizer inefficiency converts directly into a hidden financial surcharge for non-English users. Using <code>cost_model.py</code> (matching Cell 5 of <code>llm_project.ipynb</code>), we simulate a mid-sized regional citizen-service portal handling <i>Q</i> = 50,000 queries per month at a representative commercial rate of <i>P</i><sub>1M</sub> = $2.50 per 1,000,000 tokens and an exchange rate of ₹84.00 per USD:
+Because commercial LLM providers charge strictly per million tokens consumed rather than per user message, subword inflation translates directly into an economic penalty on regional-language applications. Following <code>cost_model.py</code> (and Notebook Cell 5), we evaluate a service handling <i>Q</i> = 50,000 queries/month at <i>P</i><sub>1M</sub> = $2.50 per 1,000,000 tokens (₹84.00/USD):
 </p>
 <p style="text-align: center; font-family: monospace; font-size: 8.1pt;">
 Monthly Tokens = round(<i>N̄</i><sub>tok</sub> × 50,000)<br>
@@ -433,11 +530,11 @@ C<sub>monthly</sub> (USD) = (Monthly Tokens / 1,000,000) × $2.50<br>
 Extra Cost vs English (INR) = (C<sub>lang</sub> − C<sub>en</sub>) × 84.0
 </p>
 <p>
-<strong>Worked Example (BPE Tamil vs. English):</strong> On BPE <code>cl100k_base</code>, 50,000 English queries averaging 10.77 tokens consume 538,333 tokens/month ($1.35). The exact same 50,000 queries in Tamil average 78.80 tokens, consuming 3,940,000 tokens/month ($9.85)—an additional $8.50 (₹714.35) purely for expressing the identical questions in Tamil.
+<strong>Worked Example (BPE Tamil vs. English):</strong> On <code>cl100k_base</code>, 50,000 English queries at 10.77 tokens/query require 538,333 tokens ($1.35/month). The identical 50,000 queries in Tamil at 78.80 tokens/query require 3,940,000 tokens ($9.85/month)—an extra $8.50 (₹714.35/month), or a <strong>+630%</strong> surcharge. On SentencePiece, those same 50,000 Tamil queries require 790,000 tokens ($1.98/month), adding only $0.35 (₹29.40) above English ($1.62/month).
 </p>
 
-<h3>3.2 Measured Monthly Cost Comparison Table</h3>
-<p class="caption">Table 3: Monthly API cost projection for 50,000 queries/month at $2.50/1M tokens (<code>results/cost_metrics.csv</code>).</p>
+<h3>3.2 Measured Monthly Cost Comparison (50,000 Queries/Month)</h3>
+<p class="caption">Table 4: Monthly API cost projection for 50,000 queries/month at $2.50/1M tokens (<code>results/cost_metrics.csv</code>).</p>
 <table>
   <thead>
     <tr>
@@ -575,38 +672,93 @@ Extra Cost vs English (INR) = (C<sub>lang</sub> − C<sub>en</sub>) × 84.0
   </tbody>
 </table>
 
-<h3>3.3 Economic &amp; Operational Implications at Scale</h3>
+<h3>3.3 Multi-Tier Scale Projections &amp; Operational Impact</h3>
+<p>
+Table 5 scales the measured input-token billing linearly from a 50,000-query pilot to a 500,000-query departmental desk (10x) and a 10,000,000-query state portal (200x), highlighting annual expenditure differences on short user prompts alone:
+</p>
+<p class="caption">Table 5: Linear scale projection comparing BPE vs. SentencePiece across deployment tiers ($2.50/1M tokens, ₹84/USD).</p>
+<table>
+  <thead>
+    <tr>
+      <th>Deployment Tier (Queries / Mo)</th>
+      <th>Language</th>
+      <th>BPE Monthly</th>
+      <th>BPE Annual</th>
+      <th>SentencePiece Annual</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Pilot (50,000/mo)</td>
+      <td>English</td>
+      <td>$1.35 (₹113)</td>
+      <td>$16.20 (₹1,361)</td>
+      <td>$19.44 (₹1,633)</td>
+    </tr>
+    <tr>
+      <td>Pilot (50,000/mo)</td>
+      <td>Tamil</td>
+      <td>$9.85 (₹827)</td>
+      <td>$118.20 (₹9,929)</td>
+      <td>$23.76 (₹1,996)</td>
+    </tr>
+    <tr>
+      <td>Department (500,000/mo)</td>
+      <td>English</td>
+      <td>$13.50 (₹1,134)</td>
+      <td>$162.00 (₹13,608)</td>
+      <td>$194.40 (₹16,330)</td>
+    </tr>
+    <tr>
+      <td>Department (500,000/mo)</td>
+      <td>Tamil</td>
+      <td>$98.50 (₹8,274)</td>
+      <td>$1,182.00 (₹99,288)</td>
+      <td>$237.60 (₹19,958)</td>
+    </tr>
+    <tr>
+      <td>State Portal (10,000,000/mo)</td>
+      <td>English</td>
+      <td>$270.00 (₹22,680)</td>
+      <td>$3,240.00 (₹2,72,160)</td>
+      <td>$3,888.00 (₹3,26,592)</td>
+    </tr>
+    <tr>
+      <td>State Portal (10,000,000/mo)</td>
+      <td>Tamil</td>
+      <td>$1,970.00 (₹1,65,480)</td>
+      <td><strong>$23,640.00 (₹19,85,760)</strong></td>
+      <td><strong>$4,752.00 (₹3,99,168)</strong></td>
+    </tr>
+  </tbody>
+</table>
+
 <div class="callout">
-  <div class="callout-title">The Economic Barrier to Vernacular Digital Public Infrastructure</div>
-  Under BPE (<code>cl100k_base</code>), serving 50,000 queries in Tamil costs <strong>7.30x</strong> as much as English ($9.85 vs. $1.35), imposing a <strong>+630% surcharge</strong> on user prompts alone. Switching to a SentencePiece-based tokenizer cuts that Tamil overhead to just <strong>+22%</strong> ($1.98 vs. $1.62).
+  <div class="callout-title">Key Economic Takeaway: Input-Only Lower Bound</div>
+  Table 5 captures <em>single-turn input prompts only</em>. In real multi-turn RAG chatbots—where retrieved passages (context) and generated answers (priced 3x–4x higher per output token) are also written in regional scripts—BPE's 5x–7.4x multiplier compounds across every turn, alongside 5x–7.4x faster exhaustion of Tokens-Per-Minute (TPM) API rate quotas.
 </div>
-<ol>
-  <li><strong>State-Scale Public Sector Exposure:</strong> Scaling linearly from 50,000 to 10,000,000 monthly citizen queries (200x volume), English input costs $269.25/month (~₹22,617), whereas Tamil input on BPE climbs to $1,970.00/month (~₹1,65,480)—an annual excess expenditure exceeding <strong>₹17.1 Lakhs ($20,400 USD)</strong> on short single-sentence user prompts alone.</li>
-  <li><strong>Compound Output-Token Amplification:</strong> Our simulation evaluates <em>input</em> query tokens only. In production chatbots, output completion tokens are typically priced 3x–4x higher than input tokens and are generated sequentially one token at a time. When an LLM both ingests a RAG prompt and generates a multi-sentence reply in Tamil or Bengali under BPE, both billing and Time-To-Last-Token latency multiply sharply.</li>
-  <li><strong>Rate-Limit &amp; Quota Discrimination:</strong> Commercial APIs enforce Tokens-Per-Minute (TPM) rate limits. Because Indic queries consume 5x–7.4x more tokens per message, regional users hit TPM throttling roughly 5 to 7 times sooner than English users at the same concurrency.</li>
-</ol>
 
 <hr>
 
 <h2>4. Cross-Lingual Embedding Alignment &amp; Semantic Retrieval</h2>
 <h3>4.1 Experimental Retrieval Protocol</h3>
 <p>
-In multilingual citizen-service search and RAG systems, users frequently submit queries in regional Indian languages while the canonical FAQ or policy database is maintained in English. To evaluate whether dense embedding models accurately bridge languages without explicit translation, we tested two 384-dimensional, 12-layer sentence encoders in Cell 6 of <code>llm_project.ipynb</code>:
+In multilingual RAG deployments, institutional policy documents and FAQ databases are frequently maintained in English while citizens search in Hindi, Bengali, or Tamil. To determine whether dense vector encoders preserve cross-lingual meaning without translation, Cell 6 of <code>llm_project.ipynb</code> benchmarks two widely adopted 384-dimensional, 12-layer sentence encoders:
 </p>
 <ul>
-  <li><strong><code>sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2</code>:</strong> Trained via multilingual knowledge distillation from an English teacher model onto an XLM-RoBERTa student backbone using parallel translation pairs and mean pooling.</li>
-  <li><strong><code>intfloat/multilingual-e5-small</code>:</strong> Contrastively pre-trained on 1B+ multilingual text pairs with weak supervision followed by multi-task fine-tuning. In accordance with E5's bitext retrieval specification, every input string across all four languages was prefixed with <code>"query: "</code> prior to $L_2$-normalized encoding (<code>normalize_embeddings=True</code>).</li>
+  <li><strong><code>sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2</code>:</strong> Student Transformer distilled from an English sentence teacher onto a multilingual XLM-RoBERTa initialization using parallel bitext and mean pooling.</li>
+  <li><strong><code>intfloat/multilingual-e5-small</code>:</strong> Contrastively pre-trained across 1B+ multilingual text pairs with weak supervision and multi-task fine-tuning. Following E5's symmetric bitext matching convention, all strings across all four languages were encoded with the <code>"query: "</code> prefix and $L_2$-normalized (<code>normalize_embeddings=True</code>).</li>
 </ul>
 <p>
-For each model, we computed two sets of cosine similarities via matrix multiplication:
+Because vectors are unit-normalized, cosine similarity reduces to exact matrix multiplication:
 </p>
 <ol>
-  <li><strong>Within-Language Unrelated Pairs (435 pairs/language):</strong> Extracting the upper triangle (<code>np.triu_indices(30, k=1)</code>) of <code>embs[code] @ embs[code].T</code> to measure how similar <em>different</em> queries in the same language appear to the model.</li>
-  <li><strong>Cross-Lingual Parallel Pairs &amp; Ranking (30 queries/language):</strong> Computing the 30 × 30 similarity matrix <code>embs[code] @ embs["en"].T</code>. The diagonal gives the 30 true translation scores, while sorting each row measures Rank-1 and Rank-3 retrieval accuracy across all 30 English targets.</li>
+  <li><strong>Unrelated Within-Language Baseline (435 pairs/language):</strong> Computing <code>embs[code] @ embs[code].T</code> and slicing the strict upper triangle (<code>np.triu_indices(30, k=1)</code>, yielding 30 × 29 / 2 = 435 distinct non-identical pairs) measures how tightly unrelated sentences in the same language cluster together.</li>
+  <li><strong>Parallel Cross-Lingual Retrieval (30 queries/language):</strong> Computing the 30 × 30 matrix <code>embs[code] @ embs["en"].T</code>. The diagonal entries capture the 30 true translation similarities, while sorting each row in descending order (<code>np.argsort(-sim_matrix[i])</code>) evaluates Rank-1 and Rank-3 exact-match retrieval across the 30 English targets.</li>
 </ol>
 
 <h3>4.2 Empirical Retrieval Performance Benchmark</h3>
-<p class="caption">Table 4: Cross-lingual retrieval metrics across 30 parallel queries (Notebook Cell 6 / <code>results/embedding_eval_metrics.csv</code>).</p>
+<p class="caption">Table 6: Cross-lingual retrieval metrics across 30 parallel queries (Notebook Cell 6 / <code>results/embedding_eval_metrics.csv</code>).</p>
 <table>
   <thead>
     <tr>
@@ -678,12 +830,9 @@ For each model, we computed two sets of cosine similarities via matrix multiplic
 </table>
 
 <h3>4.3 Interpreting Positive vs. Negative Separation Margins</h3>
-<p>
-Table 4 reveals an instructive contrast between the two models that goes deeper than raw cosine scores alone:
-</p>
 <ul>
-  <li><strong>MiniLM's Script-Dependent Collapse:</strong> On Hindi, MiniLM behaves cleanly (parallel similarity 0.842 vs. unrelated 0.246, yielding a wide +0.597 margin and 100.0% Rank-1 accuracy). However, on Bengali, parallel similarity plunges to 0.339 while unrelated Bengali sentences score 0.594 (margin <strong>-0.256</strong>). On Tamil, this inversion worsens drastically: true Tamil–English translations score just <strong>0.292</strong> while completely unrelated Tamil sentences score <strong>0.781</strong> (margin <strong>-0.489</strong>), dragging Rank-1 retrieval down to <strong>36.7%</strong>.</li>
-  <li><strong>Why E5-Small Succeeds Despite Higher Baseline Similarity:</strong> Notice that E5-Small exhibits higher average unrelated within-language similarity (0.780–0.810) than MiniLM does on Hindi (0.246)—a well-known geometric property of contrastively trained E5 embeddings inhabiting a narrow cone. Yet E5-Small still achieves <strong>100.0%</strong> Rank-1 accuracy on Hindi and Bengali and <strong>93.3%</strong> on Tamil (<strong>96.7%</strong> Rank-3). Why? Because its cross-lingual parallel similarity remains consistently higher (0.874–0.888) with tight variance, preserving a clean positive separation margin (+0.065 to +0.109) across every script!</li>
+  <li><strong>MiniLM's Script-Dependent Failure:</strong> On Hindi, MiniLM performs strongly (parallel similarity 0.842 vs. unrelated 0.246, yielding a wide +0.597 separation margin and 100.0% Rank-1 accuracy). However, on Bengali, parallel similarity drops sharply to 0.339 while unrelated same-language pairs rise to 0.594 (margin <strong>-0.256</strong>, Rank-1 accuracy <strong>56.7%</strong>). On Tamil, this inversion becomes catastrophic: true Tamil–English translations score just <strong>0.292</strong> while completely unrelated Tamil queries score <strong>0.781</strong> (margin <strong>-0.489</strong>), collapsing Rank-1 retrieval accuracy to <strong>36.7%</strong>.</li>
+  <li><strong>Why E5-Small Succeeds Despite Higher Baseline Similarity:</strong> Contrastively trained E5 embeddings sit inside a narrower angular cone, causing unrelated within-language pairs to score higher on average (0.780–0.810) than MiniLM's Hindi baseline (0.246). Crucially, however, E5-Small keeps true cross-lingual translation pairs consistently higher still (0.874–0.888) with low variance, preserving a clean positive separation margin (+0.065 to +0.109) across all three scripts and delivering <strong>100.0%</strong> Rank-1 accuracy in Hindi and Bengali and <strong>93.3%</strong> in Tamil (<strong>96.7%</strong> Rank-3).</li>
 </ul>
 
 <h3>4.4 Similarity Distribution Visualization</h3>
@@ -692,32 +841,65 @@ Table 4 reveals an instructive contrast between the two models that goes deeper 
   <div class="caption">Figure 2: Density distributions of Parallel (true translation) vs. Unrelated (same-language) cosine similarities (Notebook Cell 7).</div>
 </div>
 <p>
-Figure 2 visually confirms the numerical story in Table 4. In the left panel (<code>MiniLM-Multilingual</code>), the dark parallel distribution smears thinly across the entire axis from ~0.1 to 0.9, overlapping heavily behind the unrelated curve and pulling the parallel mean (vertical dark dashed line) well below the unrelated mean for Bengali and Tamil. In the right panel (<code>Multilingual-E5-Small</code>), the parallel distribution forms a sharp, narrow peak centered near ~0.88 cleanly to the right of the unrelated distribution.
+Figure 2 illustrates the geometric mechanics behind Table 6. In the left histogram (<code>MiniLM-Multilingual</code>), the dark parallel distribution stretches thinly from ~0.1 to ~0.9 and sits heavily to the left of the unrelated curve for Bengali and Tamil. In the right histogram (<code>Multilingual-E5-Small</code>), the parallel distribution forms a tight peak centered near ~0.88 cleanly above the unrelated cluster.
 </p>
 
-<h3>4.5 Theoretical Root Cause: Anisotropy &amp; the "Hubness" Effect</h3>
+<h3>4.5 Theoretical Root Cause: Script Anisotropy &amp; "Hubness"</h3>
 <div class="callout">
-  <div class="callout-title">Language Identity Domination in Vector Space</div>
-  In MiniLM's embedding manifold, sentences written in lower-resource scripts (Bengali and Tamil) lack dense cross-lingual anchor supervision during distillation. Consequently, their embeddings collapse into a tight script-specific cluster governed by shared surface tokens rather than semantic intent. Two unrelated Tamil sentences (e.g., a crop insurance question and a land ownership counter lookup) yield <strong>0.781</strong> cosine similarity merely because both are Tamil, while the true English translation sits far away at <strong>0.292</strong>.
+  <div class="callout-title">Language Identity Domination in Distilled Vector Spaces</div>
+  Because MiniLM's multilingual distillation relied heavily on high-resource bitext pairs (such as English–Hindi and European languages), lower-resource scripts like Bengali and Tamil lack dense cross-lingual anchors. As a result, MiniLM exhibits geometric <strong>anisotropy</strong>: two unrelated Tamil sentences (e.g., crop insurance vs. land ownership verification) cluster together at <strong>0.781</strong> similarity simply because they share Tamil tokens, while the true English translation sits far away at <strong>0.292</strong>.
 </div>
 
 <hr>
 
 <h2>5. Root-Cause Investigation: UTF-8 Byte Fragmentation in BPE</h2>
-<h3>5.1 UTF-8 Encoding Structure &amp; Byte-Fallback Mechanics</h3>
+<h3>5.1 UTF-8 Variable-Length Byte Structure</h3>
 <p>
-To diagnose why <code>cl100k_base</code> inflates Indic token counts by up to 9.40x, Cell 8 of <code>llm_project.ipynb</code> inspects the exact raw byte sequences emitted by <code>bpe_tok.decode_single_token_bytes(tid)</code>. Under the variable-length <strong>UTF-8</strong> encoding standard:
+To explain why BPE <code>cl100k_base</code> emits up to 9.40x more tokens on Tamil than English, Cell 8 of <code>llm_project.ipynb</code> inspects raw byte buffers via <code>bpe_tok.decode_single_token_bytes(tid)</code>. Under the variable-length <strong>UTF-8</strong> encoding standard, different Unicode ranges require different byte widths:
 </p>
-<ul>
-  <li><strong>ASCII / English:</strong> Every character occupies exactly <strong>1 byte</strong> (<code>0x00</code>–<code>0x7F</code>), mapping 1-to-1 to base single-byte tokens and readily merging into whole words.</li>
-  <li><strong>Indic Unicode Blocks:</strong> Devanagari (<code>U+0900</code>–<code>U+097F</code>), Bengali (<code>U+0980</code>–<code>U+09FF</code>), and Tamil (<code>U+0B80</code>–<code>U+0BFF</code>) occupy code points between <code>U+0800</code> and <code>U+FFFF</code>, so <em>every single letter and vowel sign</em> requires <strong>3 bytes</strong> in UTF-8 (always beginning with lead byte <code>0xE0</code>, e.g., <code>0xE0 0xAE ...</code> for Tamil).</li>
-</ul>
+<p class="caption">Table 7: UTF-8 variable-length byte layout explaining 3-byte Indic expansion.</p>
+<table>
+  <thead>
+    <tr>
+      <th>Unicode Range</th>
+      <th>Script Coverage</th>
+      <th>UTF-8 Bytes / Char</th>
+      <th>Lead Byte Signature</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>U+0000</code> – <code>U+007F</code></td>
+      <td>Basic Latin / ASCII (English)</td>
+      <td><strong>1 byte</strong></td>
+      <td><code>0x00</code> – <code>0x7F</code></td>
+    </tr>
+    <tr>
+      <td><code>U+0080</code> – <code>U+07FF</code></td>
+      <td>Extended Latin, Greek, Arabic</td>
+      <td><strong>2 bytes</strong></td>
+      <td><code>0xC2</code> – <code>0xDF</code></td>
+    </tr>
+    <tr>
+      <td><code>U+0800</code> – <code>U+FFFF</code></td>
+      <td><strong>Devanagari, Bengali, Tamil</strong></td>
+      <td><strong>3 bytes</strong></td>
+      <td><code>0xE0</code> (e.g., <code>0xE0 0xAE ..</code>)</td>
+    </tr>
+    <tr>
+      <td><code>U+10000</code> – <code>U+10FFFF</code></td>
+      <td>Supplementary / Emoji</td>
+      <td><strong>4 bytes</strong></td>
+      <td><code>0xF0</code> – <code>0xF4</code></td>
+    </tr>
+  </tbody>
+</table>
 <p>
-When a BPE vocabulary lacks merged 3-byte Indic characters, it splits a single character across multiple tokens (for instance, emitting a 2-byte prefix <code>b'\xe0\xae'</code> as one token and the trailing byte <code>b'\xaa'</code> as a second token). Calling <code>.decode("utf-8")</code> on either fragment in isolation raises a <code>UnicodeDecodeError</code>—confirming that the token does not even represent a complete readable character.
+Every English letter fits in 1 byte and matches pre-merged word tokens. By contrast, every Hindi, Bengali, and Tamil character requires <strong>3 bytes</strong>. When BPE lacks merged entries for those 3-byte Indic characters, it splits a single letter across multiple tokens (for example, <code>b'\xe0\xae'</code> followed by <code>b'\xaa'</code>). Calling <code>.decode("utf-8")</code> on each emitted token triggers a <code>UnicodeDecodeError</code>, proving that the token is an incomplete byte fragment rather than a valid character.
 </p>
 
 <h3>5.2 Empirical Breakdown: Top-5 Worst Fragmented Sentences</h3>
-<p class="caption">Table 5: Top-5 highest token-premium sentences in BPE <code>cl100k_base</code> (Notebook Cell 8 / <code>results/byte_fragmentation_summary.csv</code>).</p>
+<p class="caption">Table 8: Top-5 highest token-premium sentences in BPE <code>cl100k_base</code> (Notebook Cell 8 / <code>results/byte_fragmentation_summary.csv</code>).</p>
 <table>
   <thead>
     <tr>
@@ -785,78 +967,102 @@ When a BPE vocabulary lacks merged 3-byte Indic characters, it splits a single c
   </tbody>
 </table>
 
-<h3>5.3 Raw Byte Buffer Trace: Case Study P26</h3>
+<h3>5.3 Raw Byte Buffer Traces: Case Studies P26 &amp; P17</h3>
 <p>
-Comparing query <strong>P26</strong> side by side exposes the mechanics of byte-fallback fragmentation:
+Inspecting the exact byte tokens emitted for <strong>P26</strong> (highest token premium: <code>9.40x</code>) and <strong>P17</strong> (highest broken-fragment ratio: <code>94.3%</code>) confirms how BPE shatters Indic scripts while XLM-R preserves clean syllabic morphemes:
 </p>
-<ul>
-  <li><strong>English (10 BPE tokens):</strong> <em>"Which counter verifies land ownership papers for crop loans?"</em></li>
-  <li><strong>Tamil (94 BPE tokens vs. 21 XLM-R tokens):</strong> <em>"பயிர் கடனுக்கான நில உரிமை ஆவணங்களை எந்த கவுண்டரில் சரிபார்க்கிறார்கள்?"</em></li>
-</ul>
 <pre>
-# Raw Byte Buffer emitted by BPE (cl100k_base) for P26 (first 12 of 94 tokens):
-[b'\xe0\xae', b'\xaa', b'\xe0\xae', b'\xaf', b'\xe0\xae\xbf\xe0\xae', b'\xb0',
- b'\xe0\xaf\x8d', b' \xe0\xae', b'\x95', b'\xe0\xae', b'\x9f', b'\xe0\xae']
--&gt; Broken UTF-8 byte fragments: 88 / 94 (93.6% fail standalone UTF-8 decoding!)
+=== Case #1: P26 (Office lookup — 9.40x Token Premium) ===
+EN (10 BPE tok): Which counter verifies land ownership papers for crop loans?
+TA (94 BPE tok, 21 XLM-R tok): பயிர் கடனுக்கான நில உரிமை ஆவணங்களை எந்த கவுண்டரில் சரிபார்க்கிறார்கள்?
+BPE first 12 bytes : [b'\xe0\xae', b'\xaa', b'\xe0\xae', b'\xaf', b'\xe0\xae\xbf\xe0\xae', b'\xb0',
+                      b'\xe0\xaf\x8d', b' \xe0\xae', b'\x95', b'\xe0\xae', b'\x9f', b'\xe0\xae']
+Broken UTF-8 tokens: 88 / 94 (93.6%)
+XLM-R first 12 tok : ['▁ப', 'யி', 'ர்', '▁கட', 'னு', 'க்கான', '▁நில', '▁உரிமை', '▁ஆவண', 'ங்களை', '▁எந்த', '▁க']
 
-# Native Syllabic Tokens emitted by SentencePiece (xlm-roberta-base) for P26 (first 12 of 21 tokens):
-['▁ப', 'யி', 'ர்', '▁கட', 'னு', 'க்கான', '▁நில', '▁உரிமை', '▁ஆவண', 'ங்களை', '▁எந்த', '▁க']
--&gt; Intact syllabic &amp; morphemic subwords; 0% byte fallback.
+=== Case #5: P17 (Status complaint — 8.83x Token Premium, 94.3% Broken) ===
+EN (12 BPE tok): My diesel subsidy claim for last month was rejected without reason.
+TA (106 BPE tok, 20 XLM-R tok): கடந்த மாதத்திற்கான எனது டீசல் மானியக் கோரிக்கை காரணமின்றி நிராகரிக்கப்பட்டது.
+BPE first 12 bytes : [b'\xe0\xae', b'\x95', b'\xe0\xae', b'\x9f', b'\xe0\xae', b'\xa8',
+                      b'\xe0\xaf\x8d\xe0\xae', b'\xa4', b' \xe0\xae', b'\xae', b'\xe0\xae', b'\xbe']
+Broken UTF-8 tokens: 100 / 106 (94.3%)
+XLM-R first 12 tok : ['▁கடந்த', '▁மாத', 'த்த', 'ிற்க', 'ான', '▁எனது', '▁டீ', 'சல்', '▁மா', 'னிய', 'க்', '▁கோரிக்கை']
 </pre>
-<p>
-In query <strong>P17</strong> (<em>"My diesel subsidy claim for last month was rejected without reason."</em>), the fragmentation rate reaches <strong>94.3%</strong> (100 out of 106 BPE tokens are invalid standalone UTF-8 byte fragments), whereas XLM-R encodes the entire sentence in just 20 clean tokens.
-</p>
 
 <h3>5.4 Downstream Architectural Consequences in Transformers</h3>
 <ol>
-  <li><strong>Quadratic Self-Attention Compute Blowup:</strong> Standard Transformer self-attention scales quadratically with sequence length <i>L</i>: <i>O</i>(<i>L</i><sup>2</sup> · <i>d</i>). A 7.4x sequence expansion in Tamil scales attention matrix operations by (7.4)<sup>2</sup> ≈ <strong>54.8x</strong>, forcing the model to compute pairwise attention scores across raw byte fragments instead of semantic words.</li>
-  <li><strong>Effective Context Window Starvation:</strong> Because an 8,192-token context limit is measured in tokens rather than words, it accommodates roughly 6,200 English words (~10.77 tokens per ~8.5-word sentence) but collapses to fewer than ~850 Tamil words under BPE—crippling multi-document RAG synthesis.</li>
-  <li><strong>Key-Value (KV) Cache &amp; Reasoning Budget Drain:</strong> During autoregressive generation, each token appends a Key and Value vector to GPU memory, increasing KV-cache footprint by up to 7.4x. Moreover, a fixed 200-token output cap yields ~150 English words of explanation, but only ~25 Tamil words when spent 1–2 bytes at a time.</li>
+  <li><strong>Quadratic Self-Attention Compute Blowup:</strong> Transformer self-attention scales quadratically with token length <i>L</i>: <i>O</i>(<i>L</i><sup>2</sup> · <i>d</i>). A 7.4x sequence expansion in Tamil scales attention matrix operations by (7.4)<sup>2</sup> ≈ <strong>54.8x</strong>, forcing the model to compute attention weights over raw byte fragments rather than semantic words.</li>
+  <li><strong>Effective Context Window Starvation:</strong> Because an 8,192-token context limit counts tokens instead of words, it holds ~6,200 English words but collapses to fewer than ~850 Tamil words under BPE—severely restricting multi-document RAG synthesis.</li>
+  <li><strong>KV-Cache Memory &amp; Reasoning Budget Drain:</strong> Every generated token adds Key and Value tensors to GPU memory (7.4x higher KV-cache overhead). Furthermore, a fixed 200-token output cap provides ~150 English words of explanation, but only ~25 Tamil words when emitted 1–2 bytes at a time.</li>
 </ol>
 
 <hr>
 
-<h2>6. Modular Software Architecture &amp; Reproducibility</h2>
+<h2>6. Reproducible Software Architecture &amp; Dashboard</h2>
 <p>
-To transition these notebook experiments into a reproducible software package, the codebase is organized into modular Python scripts alongside an interactive dashboard (hosted in the project repository and Colab):
+To convert the notebook experiments into a clean, reproducible software package, the codebase in the repository is structured into eight modular Python files alongside generated datasets and result artifacts:
 </p>
 <ul>
-  <li><code>data_generator.py</code>: Materializes the 30-query parallel corpus into <code>data/dataset.csv</code> across all 3 intents and 4 languages.</li>
-  <li><code>tokenizer_benchmark.py</code>: Benchmarks <code>cl100k_base</code>, <code>xlm-roberta-base</code>, and <code>bert-base-multilingual-cased</code>, exporting <code>results/token_metrics.csv</code> and Figure 1 (<code>results/chart1_token_premium.png</code>).</li>
-  <li><code>cost_model.py</code>: Evaluates monthly token volume, USD/INR costs, and percentage surcharges, exporting <code>results/cost_metrics.csv</code>.</li>
-  <li><code>embedding_eval.py</code>: Computes cross-lingual separation margins and Rank-1/Rank-3 metrics, exporting <code>results/embedding_eval_metrics.csv</code> and Figure 2 (<code>results/chart2_similarity_distribution.png</code>).</li>
-  <li><code>byte_fragmentation.py</code>: Inspects UTF-8 byte-fallback ratios on the top-5 worst sentences, exporting <code>results/byte_fragmentation_summary.csv</code>.</li>
-  <li><code>evaluate.py</code>: Master 5-stage evaluation runner executing the entire benchmark suite sequentially.</li>
-  <li><code>app.py</code>: Interactive Streamlit web dashboard featuring a live Indic Token Tax calculator, side-by-side MiniLM vs. E5-Small search comparison, metric tables, and byte-buffer trace inspection.</li>
-  <li><code>generate_pdf_report.py</code>: Compiles this 15-page A5 technical evaluation report via PyMuPDF (<code>fitz.Story</code>).</li>
+  <li><code>data_generator.py</code>: Materializes the 30-query parallel corpus into <code>data/dataset.csv</code>.</li>
+  <li><code>tokenizer_benchmark.py</code>: Evaluates <code>cl100k_base</code>, <code>xlm-roberta-base</code>, and <code>bert-base-multilingual-cased</code>, exporting <code>results/token_metrics.csv</code> and Figure 1 (<code>results/chart1_token_premium.png</code>).</li>
+  <li><code>cost_model.py</code>: Computes monthly token projections, USD/INR cost deltas, and percentage surcharges, exporting <code>results/cost_metrics.csv</code>.</li>
+  <li><code>embedding_eval.py</code>: Evaluates cross-lingual separation margins and Rank-1/Rank-3 retrieval accuracies, exporting <code>results/embedding_eval_metrics.csv</code> and Figure 2 (<code>results/chart2_similarity_distribution.png</code>).</li>
+  <li><code>byte_fragmentation.py</code>: Records the top-5 BPE byte-fallback cases, exporting <code>results/byte_fragmentation_summary.csv</code>.</li>
+  <li><code>evaluate.py</code>: Unified 5-stage master CLI runner executing the entire benchmark suite sequentially.</li>
+  <li><code>app.py</code>: Interactive 4-tab Streamlit web application featuring (1) a live Indic Token Tax &amp; cost simulator, (2) a side-by-side MiniLM vs. E5-Small semantic search comparison, (3) empirical benchmark tables, and (4) UTF-8 byte fragmentation inspection.</li>
+  <li><code>generate_pdf_report.py</code>: Compiles this 18-page A5 technical evaluation report via PyMuPDF (<code>fitz.Story</code>) with clickable Colab links.</li>
 </ul>
 
 <hr>
 
-<h2>7. Production Recommendations &amp; Viva Defense Guide</h2>
-<h3>7.1 Architectural Design Rules for Multilingual Deployments</h3>
+<h2>7. Production Design Patterns &amp; Viva Defense Guide</h2>
+<h3>7.1 Production Architectural Recommendations</h3>
 <ul>
-  <li><strong>Rule 1 (Reject English-Centric BPE for Indic Interfaces):</strong> When deploying regional-language chatbots or fine-tuning open-weight models, prioritize tokenizers built with balanced multilingual unigram or expanded Indic vocabularies (e.g., XLM-RoBERTa, Gemma-2, or Indic-adapted tokenizers) to eliminate the 5x–9.4x token tax.</li>
-  <li><strong>Rule 2 (Mandate Contrastive Multilingual Encoders):</strong> Never deploy legacy distilled sentence transformers such as <code>paraphrase-multilingual-MiniLM-L12-v2</code> on Bengali or Tamil retrieval pipelines without explicit cross-lingual re-alignment. Use contrastively trained encoders like <code>multilingual-e5-small</code> (with appropriate <code>query: </code> prefixes) to guarantee positive separation margins.</li>
-  <li><strong>Rule 3 (English-Pivot Gateway for Proprietary BPE APIs):</strong> If an enterprise system is strictly bound to a BPE-priced proprietary API, introduce a lightweight Indic-to-English translation layer at the gateway before vector search and LLM reasoning—eliminating up to 73% of excess token consumption while preserving retrieval precision.</li>
-  <li><strong>Rule 4 (Language-Normalized Rate Quotas):</strong> Public sector AI gateways should calibrate user rate limits and token budgets by character or intent parity rather than raw BPE token counts so vernacular citizens are not throttled prematurely.</li>
+  <li><strong>Rule 1 (Select Multilingual Unigram Tokenizers):</strong> For regional-language interfaces or custom model fine-tuning, prioritize tokenizers with balanced multilingual or Indic-adapted vocabularies (e.g., XLM-RoBERTa, Gemma-2, or Indic-specialized tokenizers) to eliminate the 5x–9.4x BPE penalty.</li>
+  <li><strong>Rule 2 (Mandate Contrastive Encoders for Indic Retrieval):</strong> Never deploy legacy distilled models such as <code>paraphrase-multilingual-MiniLM-L12-v2</code> on Bengali or Tamil vector search without re-alignment fine-tuning. Use contrastively trained encoders such as <code>multilingual-e5-small</code> (with appropriate <code>query: </code> prefixes) to preserve positive separation margins.</li>
+  <li><strong>Rule 3 (English-Pivot Translation Gateway for BPE APIs):</strong> When an organization is locked into a BPE-billed proprietary API, place a lightweight Indic-to-English translation step at the API gateway before embedding lookup and LLM synthesis, cutting token consumption by ~73%–86% on Tamil/Bengali prompts.</li>
+  <li><strong>Rule 4 (Language-Normalized Rate Quotas):</strong> Public sector AI portals should normalize rate limits and token budgets across scripts so regional-language citizens do not hit throttling walls 5–7 times earlier than English users.</li>
 </ul>
 
-<h3>7.2 High-Yield Viva Questions &amp; Model Answers</h3>
+<h3>7.2 Comprehensive Viva Defense Q&amp;A</h3>
 <ol>
   <li><strong>What is the "Indic Token Tax" and what causes it mechanically?</strong><br>
-  <em>Answer:</em> It is the 5x–9.4x inflation in token count imposed on Indian scripts by Latin-centric tokenizers like OpenAI's BPE (<code>cl100k_base</code>). Because Indic Unicode characters require 3 bytes in UTF-8 and lack merged vocabulary entries in BPE, the tokenizer falls back to emitting broken single- and double-byte fragments.</li>
+  <em>Answer:</em> It is the 5x–9.4x inflation in token count imposed on Indian scripts by Latin-centric tokenizers like OpenAI's BPE (<code>cl100k_base</code>). Because Indic characters require 3 bytes in UTF-8 and lack merged vocabulary entries in BPE, the tokenizer falls back to emitting broken single- and double-byte fragments.</li>
+  <li><strong>Why did Tamil suffer a higher BPE premium (7.40x) than Hindi (5.03x) even though both use 3-byte UTF-8 characters?</strong><br>
+  <em>Answer:</em> Tamil has lower representation in English-heavy BPE training data and is strongly agglutinative—attaching grammatical suffixes onto stems to form long words that never appear in BPE's merge table, driving average characters/token down to 0.73.</li>
   <li><strong>Why does SentencePiece (XLM-R) achieve near-parity across languages?</strong><br>
   <em>Answer:</em> SentencePiece uses a 250,000-token Unigram Language Model trained on temperature-balanced data across 100 languages. It retains complete Indic syllables and suffixes as single tokens (averaging 8.49–10.11 bytes/token), keeping its token premium between 1.18x and 1.28x.</li>
   <li><strong>Why does MiniLM fail on Bengali and Tamil while succeeding on Hindi?</strong><br>
-  <em>Answer:</em> MiniLM's distillation corpus provides stronger cross-lingual coverage for Hindi than for Bengali and Tamil. In its vector space, Bengali and Tamil suffer from script-level anisotropy ("Hubness"): unrelated sentences in the same script cluster tightly together (0.781 cosine similarity in Tamil) while true English translations fall far away (0.292), yielding negative separation margins (-0.256 and -0.489).</li>
-  <li><strong>How does Multilingual-E5-Small avoid this collapse even though its unrelated similarity is ~0.80?</strong><br>
-  <em>Answer:</em> Contrastively trained E5 embeddings occupy a narrower geometric cone where all similarities sit higher (~0.78–0.89), yet E5 keeps a tight variance and a consistent positive margin (+0.065 to +0.109) between parallel pairs (0.874–0.888) and unrelated pairs. That positive gap yields 100.0% Rank-1 accuracy in Hindi and Bengali and 93.3% in Tamil.</li>
+  <em>Answer:</em> MiniLM's distillation corpus provides stronger cross-lingual supervision for Hindi than for Bengali and Tamil. In its vector space, Bengali and Tamil suffer from script-level anisotropy ("Hubness"): unrelated sentences in the same script cluster tightly together (0.781 cosine similarity in Tamil) while true English translations sit far away (0.292), yielding negative margins (-0.256 and -0.489).</li>
+  <li><strong>How does Multilingual-E5-Small succeed even though its unrelated within-language similarity is ~0.80?</strong><br>
+  <em>Answer:</em> Contrastively trained E5 embeddings inhabit a narrower geometric cone where all cosine similarities sit higher (~0.78–0.89), yet E5 maintains tight variance and a consistent positive margin (+0.065 to +0.109) between parallel pairs (0.874–0.888) and unrelated pairs, achieving 100.0% Rank-1 accuracy in Hindi and Bengali and 93.3% in Tamil.</li>
   <li><strong>Why did your notebook prepend <code>"query: "</code> to every sentence in E5-Small?</strong><br>
-  <em>Answer:</em> E5 models are trained with instruction prefixes (<code>"query: "</code> and <code>"passage: "</code>). For symmetric cross-lingual bitext retrieval—matching a query-length sentence in an Indian language directly against its parallel query-length English counterpart—applying <code>"query: "</code> uniformly preserves symmetry in the normalized dot-product space.</li>
+  <em>Answer:</em> E5 models use instruction prefixes (<code>"query: "</code> and <code>"passage: "</code>). Because our benchmark tests symmetric bitext retrieval—matching a short citizen query in an Indian language directly against its parallel short English counterpart—applying <code>"query: "</code> uniformly preserves symmetry.</li>
+  <li><strong>How did you guarantee an unbiased unrelated-similarity baseline in Cell 6?</strong><br>
+  <em>Answer:</em> Using <code>np.triu_indices(30, k=1)</code> on each language's 30 × 30 self-similarity matrix extracts only the 435 distinct pairs above the diagonal, excluding self-similarity (1.0 on the diagonal) and avoiding duplicate symmetric pairs.</li>
   <li><strong>Beyond API billing, how does token inflation hurt Transformer performance?</strong><br>
   <em>Answer:</em> Self-attention scales quadratically with token length (<i>O</i>(<i>L</i><sup>2</sup>)), turning a 7.4x Tamil inflation into ~54.8x more attention FLOPs. It also expands KV-cache GPU memory by 7.4x, shrinks an 8k context window from ~6,200 English words to under ~850 Tamil words, and degrades reasoning depth per token budget.</li>
 </ol>
+
+<hr>
+
+<h2>Appendix A: Complete 30-Query Parallel Corpus</h2>
+<p>
+Table 9 lists all 30 citizen-service intents (<code>P1</code>–<code>P30</code>) stored in <code>data/dataset.csv</code>, balanced across <em>Scheme enquiry</em>, <em>Status complaint</em>, and <em>Office lookup</em>.
+</p>
+<p class="caption">Table 9: Complete 30-query benchmark index (English reference prompts and intent labels).</p>
+<table>
+  <thead>
+    <tr>
+      <th>ID</th>
+      <th>Intent Category</th>
+      <th>English Reference Query</th>
+    </tr>
+  </thead>
+  <tbody>
+    __APPENDIX_ROWS__
+  </tbody>
+</table>
 
 <hr>
 
@@ -870,9 +1076,13 @@ To transition these notebook experiments into a reproducible software package, t
 </html>
 """
 
+
 def generate_pdf(output_filename):
+    appendix_rows = build_appendix_rows("data/dataset.csv")
+    rendered_html = HTML_TEMPLATE.replace("__APPENDIX_ROWS__", appendix_rows)
+
     arch = fitz.Archive(".")
-    story = fitz.Story(html=html_content, archive=arch)
+    story = fitz.Story(html=rendered_html, archive=arch)
     temp_pdf = "/tmp/temp_report.pdf"
     writer = fitz.DocumentWriter(temp_pdf)
     rect = fitz.paper_rect("a5")
@@ -891,7 +1101,7 @@ def generate_pdf(output_filename):
     # Open the generated PDF and add clickable links
     colab_url = "https://colab.research.google.com/drive/1dwSxuGSHwO1t9HedjU5-ZbxrldAT24oa?usp=sharing"
     doc = fitz.open(temp_pdf)
-    for pno, page in enumerate(doc):
+    for _, page in enumerate(doc):
         quads = page.search_for("colab.research.google.com")
         for r in quads:
             # Expand rectangle slightly to make clicking easier
@@ -901,6 +1111,7 @@ def generate_pdf(output_filename):
     doc.save(output_filename)
     doc.close()
     print(f"Generated {output_filename} with {page_count} pages and clickable links.")
+
 
 if __name__ == "__main__":
     generate_pdf("Project_Report.pdf")
