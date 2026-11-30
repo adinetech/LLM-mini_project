@@ -8,7 +8,7 @@ import pandas as pd
 
 
 def build_appendix_rows(dataset_path="data/dataset.csv"):
-    """Load the 30 parallel queries from dataset.csv for Appendix A."""
+    """Load the 30 parallel queries across all 4 languages from dataset.csv for Appendix A."""
     if not os.path.exists(dataset_path):
         return ""
     df = pd.read_csv(dataset_path)
@@ -17,10 +17,23 @@ def build_appendix_rows(dataset_path="data/dataset.csv"):
         q_id = html.escape(str(row["id"]))
         intent = html.escape(str(row["intent"]))
         en_text = html.escape(str(row["en"]))
+        hi_text = html.escape(str(row["hi"]))
+        bn_text = html.escape(str(row["bn"]))
+        ta_text = html.escape(str(row["ta"]))
         rows_html.append(
-            f"<tr><td><strong>{q_id}</strong></td><td><span class=\"pill\">{intent}</span></td><td>{en_text}</td></tr>"
+            f"<tr><td><strong>{q_id}</strong><br><span class=\"pill\">{intent}</span></td>"
+            f"<td>{en_text}</td>"
+            f"<td><strong>HI:</strong> {hi_text}<br><strong>BN:</strong> {bn_text}<br><strong>TA:</strong> {ta_text}</td></tr>"
         )
     return "\n".join(rows_html)
+
+
+TEAM_ROWS_FULL = """      <tr><td>1</td><td><strong>Swaraj Wattamwar</strong></td><td><code>150096724157</code></td></tr>
+      <tr><td>2</td><td><strong>Adine Vikash J</strong></td><td><code>150046724002</code></td></tr>
+      <tr><td>3</td><td><strong>Ved Naik</strong></td><td><code>150096725163</code></td></tr>
+      <tr><td>4</td><td><strong>Sameer Rathod</strong></td><td><code>150096724117</code></td></tr>"""
+
+TEAM_ROWS_ADINE = """      <tr><td>1</td><td><strong>Adine Vikash J</strong></td><td><code>150046724002</code></td></tr>"""
 
 
 HTML_TEMPLATE = r"""<!DOCTYPE html>
@@ -30,15 +43,15 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 <style>
   @page {
     size: A4;
-    margin: 18mm 17mm 20mm 17mm;
+    margin: 20mm 19mm 22mm 19mm;
   }
   * {
     box-sizing: border-box;
   }
   body {
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-    font-size: 10pt;
-    line-height: 1.52;
+    font-size: 11.2pt;
+    line-height: 1.64;
     color: #1e293b;
     margin: 0;
     padding: 0;
@@ -176,8 +189,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     width: 100%;
     border-collapse: collapse;
     margin: 8px 0 12px 0;
-    font-size: 8.6pt;
-    line-height: 1.35;
+    font-size: 9.1pt;
+    line-height: 1.40;
   }
   thead {
     display: table-header-group;
@@ -187,7 +200,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
   }
   th, td {
     border: 1px solid #cbd5e1;
-    padding: 5.5px 7.5px;
+    padding: 6.2px 8px;
     text-align: left;
     vertical-align: top;
   }
@@ -292,12 +305,12 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     white-space: nowrap;
   }
   .compact-table {
-    font-size: 8.0pt;
-    line-height: 1.24;
-    margin: 5px 0 8px 0;
+    font-size: 9.0pt;
+    line-height: 1.38;
+    margin: 6px 0 10px 0;
   }
   .compact-table th, .compact-table td {
-    padding: 3.3px 6px;
+    padding: 5.5px 7px;
   }
   .page-break {
     break-before: page;
@@ -338,7 +351,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 </div>
 
 <div class="team-card">
-  <div class="team-title">Project Team Members</div>
+  <div class="team-title">__TEAM_TITLE__</div>
   <table class="team-table">
     <thead>
       <tr>
@@ -348,10 +361,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       </tr>
     </thead>
     <tbody>
-      <tr><td>1</td><td><strong>Swaraj Wattamwar</strong></td><td><code>150096724157</code></td></tr>
-      <tr><td>2</td><td><strong>Adine Vikash J</strong></td><td><code>150046724002</code></td></tr>
-      <tr><td>3</td><td><strong>Ved Naik</strong></td><td><code>150096725163</code></td></tr>
-      <tr><td>4</td><td><strong>Sameer Rathod</strong></td><td><code>150096724117</code></td></tr>
+__TEAM_ROWS__
     </tbody>
   </table>
 </div>
@@ -368,6 +378,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
   <strong>Section 7</strong> — Production Design Patterns &amp; Viva Defense Guide<br>
   <strong>Appendix A</strong> — Complete 30-Query Citizen-Service Corpus Reference
 </div>
+
+<div class="page-break"></div>
 
 <h2>Executive Summary</h2>
 <p>
@@ -1167,19 +1179,17 @@ To convert the notebook experiments into a clean, reproducible software package,
   <em>Answer:</em> Self-attention scales quadratically with token length (<i>O</i>(<i>L</i><sup>2</sup>)), turning a 7.4x Tamil inflation into ~54.8x more attention FLOPs. It also expands KV-cache GPU memory by 7.4x, shrinks an 8k context window from ~6,200 English words to under ~850 Tamil words, and degrades reasoning depth per token budget.</li>
 </ol>
 
-<div class="page-break"></div>
-
 <h2>Appendix A: Complete 30-Query Parallel Corpus</h2>
 <p>
 Table 9 lists all 30 citizen-service intents (<code>P1</code>–<code>P30</code>) stored in <code>data/dataset.csv</code>, balanced across <em>Scheme enquiry</em>, <em>Status complaint</em>, and <em>Office lookup</em>.
 </p>
-<p class="caption">Table 9: Complete 30-query benchmark index (English reference prompts and intent labels).</p>
+<p class="caption">Table 9: Complete 30-query parallel benchmark index across all four languages (<code>data/dataset.csv</code>).</p>
 <table class="compact-table">
   <thead>
     <tr>
-      <th style="width: 10%;">ID</th>
-      <th style="width: 24%;">Intent Category</th>
-      <th style="width: 66%;">English Reference Query</th>
+      <th style="width: 15%;">ID &amp; Intent</th>
+      <th style="width: 28%;">English (en)</th>
+      <th style="width: 57%;">Indic Translations (hi / bn / ta)</th>
     </tr>
   </thead>
   <tbody>
@@ -1245,9 +1255,15 @@ def _stamp_page_footers(pdf_path):
     os.replace(temp_out, pdf_path)
 
 
-def generate_pdf(output_filename="Project_Report.pdf"):
+def generate_pdf(output_filename="Project_Report.pdf", adine_only=False):
     appendix_rows = build_appendix_rows("data/dataset.csv")
-    rendered_html = HTML_TEMPLATE.replace("__APPENDIX_ROWS__", appendix_rows)
+    team_title = "Submitted By" if adine_only else "Project Team Members"
+    team_rows = TEAM_ROWS_ADINE if adine_only else TEAM_ROWS_FULL
+    rendered_html = (
+        HTML_TEMPLATE.replace("__APPENDIX_ROWS__", appendix_rows)
+        .replace("__TEAM_TITLE__", team_title)
+        .replace("__TEAM_ROWS__", team_rows)
+    )
 
     browser = _find_chromium_binary()
     if browser:
@@ -1306,4 +1322,5 @@ def generate_pdf(output_filename="Project_Report.pdf"):
 
 
 if __name__ == "__main__":
-    generate_pdf("Project_Report.pdf")
+    generate_pdf("Project_Report.pdf", adine_only=False)
+    generate_pdf("Adine_Project_Report.pdf", adine_only=True)
