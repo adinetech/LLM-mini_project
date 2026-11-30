@@ -1,5 +1,8 @@
 import html
 import os
+import shutil
+import subprocess
+import tempfile
 import fitz
 import pandas as pd
 
@@ -15,7 +18,7 @@ def build_appendix_rows(dataset_path="data/dataset.csv"):
         intent = html.escape(str(row["intent"]))
         en_text = html.escape(str(row["en"]))
         rows_html.append(
-            f"<tr><td><strong>{q_id}</strong></td><td>{intent}</td><td>{en_text}</td></tr>"
+            f"<tr><td><strong>{q_id}</strong></td><td><span class=\"pill\">{intent}</span></td><td>{en_text}</td></tr>"
         )
     return "\n".join(rows_html)
 
@@ -26,204 +29,349 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 <meta charset="utf-8">
 <style>
   @page {
-    size: 148mm 210mm;
-    margin: 11mm 12mm 11mm 12mm;
+    size: A4;
+    margin: 18mm 17mm 20mm 17mm;
+  }
+  * {
+    box-sizing: border-box;
   }
   body {
-    font-family: sans-serif;
-    font-size: 10.4pt;
-    line-height: 1.42;
-    color: #111111;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-size: 10pt;
+    line-height: 1.52;
+    color: #1e293b;
     margin: 0;
     padding: 0;
   }
-  h1 {
-    font-size: 16.5pt;
-    line-height: 1.2;
-    margin: 0 0 6px 0;
-    font-weight: bold;
-    color: #0d2137;
+  .cover-banner {
+    border-top: 4px solid #1d4ed8;
+    padding-top: 12px;
+    margin-bottom: 14px;
   }
-  .meta-box {
-    margin: 4px 0 8px 0;
-    padding: 6px 8px;
-    background-color: #f6f8fa;
-    border-left: 3.5px solid #1a56db;
-    font-size: 8.1pt;
+  .eyebrow {
+    font-size: 8.5pt;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #1d4ed8;
+    margin-bottom: 6px;
+  }
+  h1 {
+    font-size: 20pt;
+    line-height: 1.22;
+    margin: 0 0 8px 0;
+    font-weight: 800;
+    color: #0f172a;
+  }
+  .subtitle {
+    font-size: 10.5pt;
+    color: #475569;
+    margin: 0 0 14px 0;
     line-height: 1.42;
   }
-  .meta-box strong {
-    color: #0d2137;
+  .meta-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px 16px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-left: 4px solid #1d4ed8;
+    border-radius: 6px;
+    padding: 11px 14px;
+    margin-bottom: 14px;
+    font-size: 9pt;
+    line-height: 1.45;
+  }
+  .meta-item strong {
+    color: #0f172a;
+    display: block;
+    font-size: 8pt;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #64748b;
+  }
+  .meta-full {
+    grid-column: 1 / -1;
+  }
+  .team-card {
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    padding: 10px 14px;
+    margin-bottom: 14px;
+    break-inside: avoid;
+  }
+  .team-title {
+    font-size: 8.5pt;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #0f172a;
+    margin-bottom: 6px;
+  }
+  .team-table {
+    margin: 0;
+    font-size: 9pt;
+  }
+  .team-table th, .team-table td {
+    padding: 5px 8px;
   }
   .toc-box {
-    margin: 6px 0 8px 0;
-    padding: 6px 8px;
-    background-color: #fbfcfd;
-    border: 1px solid #d0d7de;
-    border-radius: 3px;
-    font-size: 8.2pt;
-    line-height: 1.38;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    padding: 10px 14px;
+    margin-bottom: 16px;
+    font-size: 9pt;
+    line-height: 1.5;
+    break-inside: avoid;
   }
   .toc-title {
-    font-weight: bold;
-    color: #0d2137;
-    margin-bottom: 3px;
-    border-bottom: 1px solid #e1e4e8;
-    padding-bottom: 2px;
-  }
-  hr {
-    border: none;
-    border-top: 1px solid #c0c0c0;
-    margin: 7px 0 9px 0;
+    font-weight: 700;
+    font-size: 9.5pt;
+    color: #0f172a;
+    margin-bottom: 5px;
+    border-bottom: 1px solid #e2e8f0;
+    padding-bottom: 4px;
   }
   h2 {
-    font-size: 11.8pt;
-    line-height: 1.24;
-    margin: 10px 0 5px 0;
-    font-weight: bold;
-    color: #0d2137;
-    border-bottom: 1px solid #d0d7de;
-    padding-bottom: 2px;
+    font-size: 13.5pt;
+    line-height: 1.28;
+    margin: 20px 0 8px 0;
+    font-weight: 700;
+    color: #0f172a;
+    border-bottom: 2px solid #e2e8f0;
+    padding-bottom: 4px;
+    break-after: avoid;
   }
   h3 {
-    font-size: 9.7pt;
-    line-height: 1.24;
-    margin: 8px 0 3.5px 0;
-    font-weight: bold;
-    color: #1f2937;
+    font-size: 11pt;
+    line-height: 1.3;
+    margin: 14px 0 5px 0;
+    font-weight: 700;
+    color: #1e293b;
+    break-after: avoid;
   }
   h4 {
-    font-size: 8.8pt;
-    line-height: 1.24;
-    margin: 6px 0 2.5px 0;
-    font-weight: bold;
-    color: #374151;
+    font-size: 10pt;
+    line-height: 1.3;
+    margin: 10px 0 4px 0;
+    font-weight: 700;
+    color: #334155;
+    break-after: avoid;
   }
   p {
-    margin: 0 0 5px 0;
+    margin: 0 0 8px 0;
     text-align: justify;
   }
   ul, ol {
-    margin: 2px 0 6px 15px;
+    margin: 4px 0 10px 20px;
     padding: 0;
   }
   li {
-    margin-bottom: 3px;
-    line-height: 1.34;
+    margin-bottom: 4px;
+    line-height: 1.46;
   }
   table {
     width: 100%;
     border-collapse: collapse;
-    margin: 5px 0 7px 0;
-    font-size: 7.15pt;
-    line-height: 1.2;
+    margin: 8px 0 12px 0;
+    font-size: 8.6pt;
+    line-height: 1.35;
+  }
+  thead {
+    display: table-header-group;
+  }
+  tr {
+    break-inside: avoid;
   }
   th, td {
-    border: 1px solid #d0d7de;
-    padding: 3.2px 4.5px;
+    border: 1px solid #cbd5e1;
+    padding: 5.5px 7.5px;
     text-align: left;
+    vertical-align: top;
   }
   th {
-    background-color: #f1f4f8;
-    font-weight: bold;
-    color: #0d2137;
+    background-color: #f1f5f9;
+    font-weight: 700;
+    color: #0f172a;
   }
-  tr:nth-child(even) td {
-    background-color: #fbfcfd;
+  tbody tr:nth-child(even) td {
+    background-color: #f8fafc;
   }
   .caption {
-    font-size: 7.1pt;
+    font-size: 8.4pt;
     font-style: italic;
-    color: #4b5563;
-    margin-top: 2px;
-    margin-bottom: 5px;
+    color: #475569;
+    margin-top: 4px;
+    margin-bottom: 6px;
     text-align: center;
+    break-after: avoid;
   }
   pre {
-    font-family: monospace;
-    font-size: 6.6pt;
-    line-height: 1.2;
-    background-color: #f6f8fa;
-    border: 1px solid #e1e4e8;
-    border-radius: 3px;
-    padding: 4.5px 6px;
-    margin: 4px 0 6px 0;
+    font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+    font-size: 7.9pt;
+    line-height: 1.38;
+    background-color: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    padding: 9px 11px;
+    margin: 8px 0 12px 0;
     white-space: pre-wrap;
-    word-break: break-all;
+    word-break: break-word;
+    break-inside: avoid;
   }
   code {
-    font-family: monospace;
-    font-size: 7.5pt;
-    background-color: #f1f3f5;
-    padding: 1px 2.5px;
-    border-radius: 2px;
+    font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+    font-size: 8.5pt;
+    background-color: #f1f5f9;
+    padding: 1px 4px;
+    border-radius: 3px;
+    color: #0f172a;
+  }
+  .formula-box {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    padding: 8px 12px;
+    margin: 8px 0 10px 0;
+    text-align: center;
+    font-family: "SFMono-Regular", Consolas, monospace;
+    font-size: 8.8pt;
+    line-height: 1.55;
+    break-inside: avoid;
   }
   .callout {
-    background-color: #f0f7ff;
-    border-left: 3px solid #1a56db;
-    padding: 5px 7px;
-    margin: 6px 0;
-    font-size: 8.1pt;
-    line-height: 1.32;
+    background-color: #eff6ff;
+    border: 1px solid #bfdbfe;
+    border-left: 4px solid #1d4ed8;
+    border-radius: 6px;
+    padding: 9px 12px;
+    margin: 10px 0 12px 0;
+    font-size: 9.2pt;
+    line-height: 1.44;
+    break-inside: avoid;
   }
   .callout-title {
-    font-weight: bold;
-    color: #1a56db;
-    margin-bottom: 2px;
+    font-weight: 700;
+    color: #1e40af;
+    margin-bottom: 3px;
   }
-  .img-container {
+  .figure-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    padding: 10px;
+    margin: 10px 0 14px 0;
     text-align: center;
-    margin: 6px 0;
+    break-inside: avoid;
   }
-  img {
+  .figure-card img {
+    display: block;
+    width: 100%;
     max-width: 100%;
     height: auto;
+    margin: 0 auto 6px auto;
   }
   .highlight-red {
     color: #b91c1c;
-    font-weight: bold;
+    font-weight: 700;
   }
   .highlight-green {
     color: #15803d;
-    font-weight: bold;
+    font-weight: 700;
+  }
+  .pill {
+    display: inline-block;
+    background: #eef2ff;
+    color: #3730a3;
+    border-radius: 4px;
+    padding: 1px 5px;
+    font-size: 7.8pt;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .compact-table {
+    font-size: 8.0pt;
+    line-height: 1.24;
+    margin: 5px 0 8px 0;
+  }
+  .compact-table th, .compact-table td {
+    padding: 3.3px 6px;
+  }
+  .page-break {
+    break-before: page;
   }
   a {
-    color: #1a56db;
+    color: #1d4ed8;
     text-decoration: underline;
+    word-break: break-all;
   }
 </style>
 </head>
 <body>
 
-<!-- HEADER -->
-<h1>Technical Evaluation Report:<br>Multilingual Tokenization Efficiency, Cross-Lingual Alignment, &amp; the Indic Token Tax</h1>
+<!-- COVER HEADER & METADATA -->
+<div class="cover-banner">
+  <div class="eyebrow">Stonebridge Engineering College — LLM &amp; Multilingual NLP Case Study 85</div>
+  <h1>Technical Evaluation Report:<br>Multilingual Tokenization Efficiency, Cross-Lingual Alignment, &amp; the Indic Token Tax</h1>
+  <p class="subtitle">Empirical Benchmarking of Subword Tokenizers, Inference Cost Economics, Dense Cross-Lingual Semantic Retrieval, and UTF-8 Byte Fragmentation Across Indian Languages</p>
+</div>
 
-<div class="meta-box">
-  <strong>Course:</strong> LLM &amp; Multilingual Natural Language Processing — Case Study 85<br>
-  <strong>Institution:</strong> Stonebridge Engineering College — Research Repository<br>
-  <strong>Topic:</strong> Comparative Analysis of Multilingual Tokenizers, Cross-Lingual Semantic Retrieval, &amp; Indic Token Economics<br>
-  <strong>Date:</strong> Academic Year 2025–2026<br>
-  <strong>Interactive Colab Notebook:</strong> <a href="https://colab.research.google.com/drive/1dwSxuGSHwO1t9HedjU5-ZbxrldAT24oa?usp=sharing">https://colab.research.google.com/drive/1dwSxuGSHwO1t9HedjU5-ZbxrldAT24oa?usp=sharing</a>
+<div class="meta-grid">
+  <div class="meta-item">
+    <strong>Course</strong>
+    LLM &amp; Multilingual Natural Language Processing
+  </div>
+  <div class="meta-item">
+    <strong>Academic Term</strong>
+    Academic Year 2025–2026
+  </div>
+  <div class="meta-item meta-full">
+    <strong>Interactive Google Colab Notebook</strong>
+    <a href="https://colab.research.google.com/drive/1dwSxuGSHwO1t9HedjU5-ZbxrldAT24oa?usp=sharing">https://colab.research.google.com/drive/1dwSxuGSHwO1t9HedjU5-ZbxrldAT24oa?usp=sharing</a>
+  </div>
+  <div class="meta-item meta-full">
+    <strong>GitHub Repository</strong>
+    <a href="https://github.com/adinetech/LLM-mini_project">https://github.com/adinetech/LLM-mini_project</a>
+  </div>
+</div>
+
+<div class="team-card">
+  <div class="team-title">Project Team Members</div>
+  <table class="team-table">
+    <thead>
+      <tr>
+        <th style="width: 8%;">#</th>
+        <th style="width: 52%;">Student Name</th>
+        <th style="width: 40%;">Roll Number</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td>1</td><td><strong>Swaraj Wattamwar</strong></td><td><code>150096724157</code></td></tr>
+      <tr><td>2</td><td><strong>Adine Vikash J</strong></td><td><code>150046724002</code></td></tr>
+      <tr><td>3</td><td><strong>Ved Naik</strong></td><td><code>150096725163</code></td></tr>
+      <tr><td>4</td><td><strong>Sameer Rathod</strong></td><td><code>150096724117</code></td></tr>
+    </tbody>
+  </table>
 </div>
 
 <div class="toc-box">
-  <div class="toc-title">Report Structure &amp; Evaluation Scope</div>
+  <div class="toc-title">Report Contents</div>
   <strong>Executive Summary</strong> — Two-layer problem framing &amp; principal empirical findings<br>
   <strong>Section 1</strong> — Experimental Dataset, Script Diversity, &amp; Quantitative Metrics<br>
   <strong>Section 2</strong> — Subword Tokenizer Architecture &amp; Compression Benchmarking<br>
   <strong>Section 3</strong> — Financial Modeling, Multi-Tier Scale Projections, &amp; the Indic Token Tax<br>
   <strong>Section 4</strong> — Cross-Lingual Embedding Alignment, Retrieval Ranking, &amp; Anisotropy<br>
   <strong>Section 5</strong> — Root-Cause UTF-8 Byte Fragmentation &amp; Transformer Compute Impact<br>
-  <strong>Section 6</strong> — Reproducible Software Architecture &amp; Interactive Dashboard<br>
+  <strong>Section 6</strong> — Reproducible Software Architecture &amp; Interactive Streamlit Dashboard<br>
   <strong>Section 7</strong> — Production Design Patterns &amp; Viva Defense Guide<br>
   <strong>Appendix A</strong> — Complete 30-Query Citizen-Service Corpus Reference
 </div>
 
-<hr>
-
 <h2>Executive Summary</h2>
 <p>
-This technical evaluation report presents an end-to-end empirical investigation of multilingual Large Language Model (LLM) infrastructure when deployed across major Indian languages. As conversational assistants and semantic search engines are adopted across public-facing Digital Public Infrastructure (DPI)—including agricultural advisory portals, fisheries licensing systems, and rural welfare grievance desks—they must serve citizens reliably in regional scripts rather than assuming English literacy. Yet despite being marketed as broadly multilingual, widely used subword tokenizers and dense embedding encoders exhibit sharp structural inequities when processing non-Latin scripts.
+This technical evaluation report presents an end-to-end empirical investigation of multilingual Large Language Model (LLM) infrastructure when deployed across major Indian languages. As conversational assistants and semantic search engines are adopted across public-facing Digital Public Infrastructure (DPI)—including agricultural advisory portals, fisheries licensing systems, and rural welfare grievance desks—they must serve citizens reliably in regional scripts rather than assuming English fluency. Yet despite being marketed as broadly multilingual, widely used subword tokenizers and dense embedding encoders exhibit sharp structural inequities when processing non-Latin scripts.
 </p>
 <p>
 Our investigation isolates failures across two distinct architectural layers of a production multilingual AI pipeline:
@@ -236,15 +384,6 @@ Our investigation isolates failures across two distinct architectural layers of 
 To measure both layers under strictly controlled conditions, we executed a four-stage empirical benchmark over a 30-query parallel citizen-service corpus spanning four languages—<strong>English (en)</strong>, <strong>Hindi (hi)</strong>, <strong>Bengali (bn)</strong>, and <strong>Tamil (ta)</strong>—and three administrative intent categories: <em>Scheme enquiry</em>, <em>Status complaint</em>, and <em>Office lookup</em>.
 </p>
 <p>
-Our four-stage evaluation pipeline covers:
-</p>
-<ol>
-  <li><strong>Subword Tokenizer Compression Benchmarking:</strong> Quantitative evaluation of Byte-Pair Encoding (<code>cl100k_base</code> / OpenAI), SentencePiece Unigram LM (<code>xlm-roberta-base</code>), and WordPiece (<code>bert-base-multilingual-cased</code> / mBERT).</li>
-  <li><strong>Financial Cost &amp; Scale Modeling:</strong> Monthly and annual API cost modeling at $2.50 per 1M tokens (converted at ₹84.0/USD) across pilot (50k), departmental (500k), and state-scale (10M queries/month) deployments.</li>
-  <li><strong>Cross-Lingual Dense Vector Retrieval:</strong> Side-by-side ranking benchmark comparing <code>paraphrase-multilingual-MiniLM-L12-v2</code> and <code>intfloat/multilingual-e5-small</code> via $L_2$-normalized cosine similarity, separation margins, and Rank-1 / Rank-3 accuracies.</li>
-  <li><strong>UTF-8 Byte-Buffer Forensics:</strong> Byte-level decoding inspection exposing why BPE shatters 3-byte Indic characters into broken byte tokens and how that inflates Transformer compute and KV-cache memory.</li>
-</ol>
-<p>
 Summary of principal empirical findings:
 </p>
 <ul>
@@ -253,8 +392,6 @@ Summary of principal empirical findings:
   <li><strong>Cross-Lingual Collapse in MiniLM:</strong> While accurate on Hindi (Rank-1 accuracy 100.0%, margin +0.597), <code>MiniLM-Multilingual</code> collapses on Bengali (Rank-1 accuracy <strong>56.7%</strong>, margin <strong>-0.256</strong>) and Tamil (Rank-1 accuracy <strong>36.7%</strong>, margin <strong>-0.489</strong>), scoring unrelated same-script pairs higher than true translations. <code>Multilingual-E5-Small</code> restores positive separation margins (+0.065 to +0.109) and achieves <strong>100.0%</strong> Rank-1 accuracy in Hindi and Bengali and <strong>93.3%</strong> in Tamil.</li>
   <li><strong>Acute UTF-8 Byte Fragmentation:</strong> Across the five worst Tamil queries under BPE, <strong>86.7% to 94.3%</strong> of all emitted tokens are incomplete UTF-8 byte fragments, magnifying Transformer self-attention FLOPs by roughly <strong>54.8x</strong> and shrinking an 8,192-token context window by ~85%.</li>
 </ul>
-
-<hr>
 
 <h2>1. Experimental Dataset &amp; Evaluation Methodology</h2>
 <h3>1.1 Motivation for Controlled Parallel Benchmarking</h3>
@@ -276,29 +413,29 @@ The benchmark corpus (<code>dataset.csv</code>, shape 30 × 6 with columns <code
 <table>
   <thead>
     <tr>
-      <th>ID &amp; Intent</th>
-      <th>English (en)</th>
-      <th>Indic Translations (hi / bn / ta)</th>
+      <th style="width: 15%;">ID &amp; Intent</th>
+      <th style="width: 30%;">English (en)</th>
+      <th style="width: 55%;">Indic Translations (hi / bn / ta)</th>
     </tr>
   </thead>
   <tbody>
     <tr>
-      <td><strong>P1</strong><br>Scheme enquiry</td>
+      <td><strong>P1</strong><br><span class="pill">Scheme enquiry</span></td>
       <td>How do I apply for crop insurance?</td>
       <td><strong>HI:</strong> फसल बीमा के लिए आवेदन कैसे करें?<br><strong>BN:</strong> ফসল বীমার জন্য কীভাবে আবেদন করব?<br><strong>TA:</strong> பயிர் காப்பீட்டுக்கு எப்படி விண்ணப்பிக்கலாம்?</td>
     </tr>
     <tr>
-      <td><strong>P16</strong><br>Status complaint</td>
+      <td><strong>P16</strong><br><span class="pill">Status complaint</span></td>
       <td>The subsidy amount credited to my account is less than approved.</td>
       <td><strong>HI:</strong> मेरे खाते में जमा सब्सिडी राशि स्वीकृत राशि से कम है।<br><strong>BN:</strong> আমার অ্যাকাউন্টে জমা হওয়া ভর্তুকির পরিমাণ অনুমোদিত পরিমাণের চেয়ে কম।<br><strong>TA:</strong> எனது கணக்கில் வரவு வைக்கப்பட்ட மானியத் தொகை அனுமதிக்கப்பட்டதை விட குறைவாக உள்ளது.</td>
     </tr>
     <tr>
-      <td><strong>P26</strong><br>Office lookup</td>
+      <td><strong>P26</strong><br><span class="pill">Office lookup</span></td>
       <td>Which counter verifies land ownership papers for crop loans?</td>
       <td><strong>HI:</strong> फसल ऋण के लिए भूमि स्वामित्व दस्तावेजों का सत्यापन किस काउंटर पर होता है?<br><strong>BN:</strong> ফসল ঋণের জন্য জমির মালিকানার নথি কোন কাউন্টারে যাচাই করা হয়?<br><strong>TA:</strong> பயிர் கடனுக்கான நில உரிமை ஆவணங்களை எந்த கவுண்டரில் சரிபார்க்கிறார்கள்?</td>
     </tr>
     <tr>
-      <td><strong>P28</strong><br>Office lookup</td>
+      <td><strong>P28</strong><br><span class="pill">Office lookup</span></td>
       <td>Who is the contact officer for coastal cyclone compensation?</td>
       <td><strong>HI:</strong> तटीय चक्रवात मुआवजे के लिए संपर्क अधिकारी कौन हैं?<br><strong>BN:</strong> উপকূলীয় ঘূর্ণিঝড়ের ক্ষতিপূরণের জন্য যোগাযোগের কর্মকর্তা কে?<br><strong>TA:</strong> கடலோர புயல் இழப்பீட்டிற்கான தொடர்பு அதிகாரி யார்?</td>
     </tr>
@@ -325,11 +462,9 @@ For every sentence <i>s</i><sub><i>i,l</i></sub> (query index <i>i</i> ∈ {1..3
   <li><strong>Characters-per-Token (<i>C/T</i>):</strong> <code>len(text) / N_tok</code>. Values ≥ 3.0 reflect word/stem-level compression; values &lt; 1.0 prove that single Unicode characters are being split across multiple token IDs.</li>
   <li><strong>Bytes-per-Token (<i>B/T</i>):</strong> <code>len(text.encode("utf-8")) / N_tok</code>. Quantifies raw compression efficiency across UTF-8 byte streams.</li>
   <li><strong>Token Premium (TP):</strong> <i>N</i>(<i>s</i><sub><i>i,l</i></sub>, <i>T</i>) / <i>N</i>(<i>s</i><sub><i>i</i>,en</sub>, <i>T</i>). Expresses the token inflation factor relative to the exact English translation on the same tokenizer.</li>
-  <li><strong>Cosine Similarity &amp; Separation Margin (Δ):</strong> On $L_2$-normalized embeddings (||<b>u</b>||<sub>2</sub> = 1), cosine similarity equals the dot product <b>u</b> · <b>v</b>. We compare mean parallel similarity <i>S̄</i><sub>parallel</sub> (30 true translations) against mean unrelated within-language similarity <i>S̄</i><sub>unrelated</sub> (435 upper-triangular pairs per language), defining Margin Δ = <i>S̄</i><sub>parallel</sub> - <i>S̄</i><sub>unrelated</sub>.</li>
+  <li><strong>Cosine Similarity &amp; Separation Margin (Δ):</strong> On <i>L</i><sub>2</sub>-normalized embeddings (||<b>u</b>||<sub>2</sub> = 1), cosine similarity equals the dot product <b>u</b> · <b>v</b>. We compare mean parallel similarity <i>S̄</i><sub>parallel</sub> (30 true translations) against mean unrelated within-language similarity <i>S̄</i><sub>unrelated</sub> (435 upper-triangular pairs per language), defining Margin Δ = <i>S̄</i><sub>parallel</sub> − <i>S̄</i><sub>unrelated</sub>.</li>
   <li><strong>Rank-1 &amp; Rank-3 Accuracy:</strong> Percentage of the 30 Indic queries whose exact English counterpart ranks #1 (Rank-1) or within the top 3 (Rank-3) across the 30-sentence English candidate pool.</li>
 </ul>
-
-<hr>
 
 <h2>2. Tokenizer Architecture &amp; Inefficiency Benchmarking</h2>
 <h3>2.1 Architectural Comparison of the Three Tokenizers</h3>
@@ -341,10 +476,10 @@ Subword tokenizers strike a balance between character-level sequences (tiny voca
 <table>
   <thead>
     <tr>
-      <th>Property</th>
-      <th>BPE (<code>cl100k_base</code>)</th>
-      <th>SentencePiece (<code>xlm-roberta-base</code>)</th>
-      <th>WordPiece (<code>mBERT</code>)</th>
+      <th style="width: 22%;">Property</th>
+      <th style="width: 26%;">BPE (<code>cl100k_base</code>)</th>
+      <th style="width: 28%;">SentencePiece (<code>xlm-roberta-base</code>)</th>
+      <th style="width: 24%;">WordPiece (<code>mBERT</code>)</th>
     </tr>
   </thead>
   <tbody>
@@ -509,26 +644,24 @@ Table 3 reports the mean tokenization statistics across all 30 parallel queries 
 </ul>
 
 <h3>2.4 Visual Token Premium Comparison</h3>
-<div class="img-container">
-  <img src="results/chart1_token_premium.png" style="max-height: 195px;">
+<div class="figure-card">
+  <img src="results/chart1_token_premium.png">
   <div class="caption">Figure 1: Mean Token Premium (Language Tokens / English Tokens) across the 30-query parallel benchmark.</div>
 </div>
 <p>
 Figure 1 illustrates the stark bifurcation across tokenizer families. Against the dashed <code>1.00x</code> English baseline, SentencePiece tracks close to parity across all scripts (<code>1.18x</code>–<code>1.28x</code>), WordPiece forms a flat ~<code>2.0x</code> tier, and BPE escalates steeply from <code>5.03x</code> (Hindi) to <code>5.94x</code> (Bengali) and <code>7.40x</code> (Tamil).
 </p>
 
-<hr>
-
 <h2>3. Financial Modeling &amp; Economic Viability: "The Indic Token Tax"</h2>
 <h3>3.1 Cost Modeling Formulation &amp; Worked Calculation</h3>
 <p>
 Because commercial LLM providers charge strictly per million tokens consumed rather than per user message, subword inflation translates directly into an economic penalty on regional-language applications. Following <code>cost_model.py</code> (and Notebook Cell 5), we evaluate a service handling <i>Q</i> = 50,000 queries/month at <i>P</i><sub>1M</sub> = $2.50 per 1,000,000 tokens (₹84.00/USD):
 </p>
-<p style="text-align: center; font-family: monospace; font-size: 8.1pt;">
+<div class="formula-box">
 Monthly Tokens = round(<i>N̄</i><sub>tok</sub> × 50,000)<br>
 C<sub>monthly</sub> (USD) = (Monthly Tokens / 1,000,000) × $2.50<br>
 Extra Cost vs English (INR) = (C<sub>lang</sub> − C<sub>en</sub>) × 84.0
-</p>
+</div>
 <p>
 <strong>Worked Example (BPE Tamil vs. English):</strong> On <code>cl100k_base</code>, 50,000 English queries at 10.77 tokens/query require 538,333 tokens ($1.35/month). The identical 50,000 queries in Tamil at 78.80 tokens/query require 3,940,000 tokens ($9.85/month)—an extra $8.50 (₹714.35/month), or a <strong>+630%</strong> surcharge. On SentencePiece, those same 50,000 Tamil queries require 790,000 tokens ($1.98/month), adding only $0.35 (₹29.40) above English ($1.62/month).
 </p>
@@ -738,8 +871,6 @@ Table 5 scales the measured input-token billing linearly from a 50,000-query pil
   Table 5 captures <em>single-turn input prompts only</em>. In real multi-turn RAG chatbots—where retrieved passages (context) and generated answers (priced 3x–4x higher per output token) are also written in regional scripts—BPE's 5x–7.4x multiplier compounds across every turn, alongside 5x–7.4x faster exhaustion of Tokens-Per-Minute (TPM) API rate quotas.
 </div>
 
-<hr>
-
 <h2>4. Cross-Lingual Embedding Alignment &amp; Semantic Retrieval</h2>
 <h3>4.1 Experimental Retrieval Protocol</h3>
 <p>
@@ -747,7 +878,7 @@ In multilingual RAG deployments, institutional policy documents and FAQ database
 </p>
 <ul>
   <li><strong><code>sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2</code>:</strong> Student Transformer distilled from an English sentence teacher onto a multilingual XLM-RoBERTa initialization using parallel bitext and mean pooling.</li>
-  <li><strong><code>intfloat/multilingual-e5-small</code>:</strong> Contrastively pre-trained across 1B+ multilingual text pairs with weak supervision and multi-task fine-tuning. Following E5's symmetric bitext matching convention, all strings across all four languages were encoded with the <code>"query: "</code> prefix and $L_2$-normalized (<code>normalize_embeddings=True</code>).</li>
+  <li><strong><code>intfloat/multilingual-e5-small</code>:</strong> Contrastively pre-trained across 1B+ multilingual text pairs with weak supervision and multi-task fine-tuning. Following E5's symmetric bitext matching convention, all strings across all four languages were encoded with the <code>"query: "</code> prefix and <i>L</i><sub>2</sub>-normalized (<code>normalize_embeddings=True</code>).</li>
 </ul>
 <p>
 Because vectors are unit-normalized, cosine similarity reduces to exact matrix multiplication:
@@ -766,7 +897,7 @@ Because vectors are unit-normalized, cosine similarity reduces to exact matrix m
       <th>Language</th>
       <th>Avg Parallel Sim (vs EN)</th>
       <th>Avg Unrelated Sim (Within Lang)</th>
-      <th>Margin (Parallel - Unrelated)</th>
+      <th>Margin (Parallel − Unrelated)</th>
       <th>Rank-1 Acc (%)</th>
       <th>Rank-3 Acc (%)</th>
     </tr>
@@ -836,8 +967,8 @@ Because vectors are unit-normalized, cosine similarity reduces to exact matrix m
 </ul>
 
 <h3>4.4 Similarity Distribution Visualization</h3>
-<div class="img-container">
-  <img src="results/chart2_similarity_distribution.png" style="max-height: 185px;">
+<div class="figure-card">
+  <img src="results/chart2_similarity_distribution.png">
   <div class="caption">Figure 2: Density distributions of Parallel (true translation) vs. Unrelated (same-language) cosine similarities (Notebook Cell 7).</div>
 </div>
 <p>
@@ -849,8 +980,6 @@ Figure 2 illustrates the geometric mechanics behind Table 6. In the left histogr
   <div class="callout-title">Language Identity Domination in Distilled Vector Spaces</div>
   Because MiniLM's multilingual distillation relied heavily on high-resource bitext pairs (such as English–Hindi and European languages), lower-resource scripts like Bengali and Tamil lack dense cross-lingual anchors. As a result, MiniLM exhibits geometric <strong>anisotropy</strong>: two unrelated Tamil sentences (e.g., crop insurance vs. land ownership verification) cluster together at <strong>0.781</strong> similarity simply because they share Tamil tokens, while the true English translation sits far away at <strong>0.292</strong>.
 </div>
-
-<hr>
 
 <h2>5. Root-Cause Investigation: UTF-8 Byte Fragmentation in BPE</h2>
 <h3>5.1 UTF-8 Variable-Length Byte Structure</h3>
@@ -971,8 +1100,7 @@ Every English letter fits in 1 byte and matches pre-merged word tokens. By contr
 <p>
 Inspecting the exact byte tokens emitted for <strong>P26</strong> (highest token premium: <code>9.40x</code>) and <strong>P17</strong> (highest broken-fragment ratio: <code>94.3%</code>) confirms how BPE shatters Indic scripts while XLM-R preserves clean syllabic morphemes:
 </p>
-<pre>
-=== Case #1: P26 (Office lookup — 9.40x Token Premium) ===
+<pre>=== Case #1: P26 (Office lookup — 9.40x Token Premium) ===
 EN (10 BPE tok): Which counter verifies land ownership papers for crop loans?
 TA (94 BPE tok, 21 XLM-R tok): பயிர் கடனுக்கான நில உரிமை ஆவணங்களை எந்த கவுண்டரில் சரிபார்க்கிறார்கள்?
 BPE first 12 bytes : [b'\xe0\xae', b'\xaa', b'\xe0\xae', b'\xaf', b'\xe0\xae\xbf\xe0\xae', b'\xb0',
@@ -986,8 +1114,7 @@ TA (106 BPE tok, 20 XLM-R tok): கடந்த மாதத்திற்க�
 BPE first 12 bytes : [b'\xe0\xae', b'\x95', b'\xe0\xae', b'\x9f', b'\xe0\xae', b'\xa8',
                       b'\xe0\xaf\x8d\xe0\xae', b'\xa4', b' \xe0\xae', b'\xae', b'\xe0\xae', b'\xbe']
 Broken UTF-8 tokens: 100 / 106 (94.3%)
-XLM-R first 12 tok : ['▁கடந்த', '▁மாத', 'த்த', 'ிற்க', 'ான', '▁எனது', '▁டீ', 'சல்', '▁மா', 'னிய', 'க்', '▁கோரிக்கை']
-</pre>
+XLM-R first 12 tok : ['▁கடந்த', '▁மாத', 'த்த', 'ிற்க', 'ான', '▁எனது', '▁டீ', 'சல்', '▁மா', 'னிய', 'க்', '▁கோரிக்கை']</pre>
 
 <h3>5.4 Downstream Architectural Consequences in Transformers</h3>
 <ol>
@@ -995,8 +1122,6 @@ XLM-R first 12 tok : ['▁கடந்த', '▁மாத', 'த்த', 'ிற
   <li><strong>Effective Context Window Starvation:</strong> Because an 8,192-token context limit counts tokens instead of words, it holds ~6,200 English words but collapses to fewer than ~850 Tamil words under BPE—severely restricting multi-document RAG synthesis.</li>
   <li><strong>KV-Cache Memory &amp; Reasoning Budget Drain:</strong> Every generated token adds Key and Value tensors to GPU memory (7.4x higher KV-cache overhead). Furthermore, a fixed 200-token output cap provides ~150 English words of explanation, but only ~25 Tamil words when emitted 1–2 bytes at a time.</li>
 </ol>
-
-<hr>
 
 <h2>6. Reproducible Software Architecture &amp; Dashboard</h2>
 <p>
@@ -1010,17 +1135,15 @@ To convert the notebook experiments into a clean, reproducible software package,
   <li><code>byte_fragmentation.py</code>: Records the top-5 BPE byte-fallback cases, exporting <code>results/byte_fragmentation_summary.csv</code>.</li>
   <li><code>evaluate.py</code>: Unified 5-stage master CLI runner executing the entire benchmark suite sequentially.</li>
   <li><code>app.py</code>: Interactive 4-tab Streamlit web application featuring (1) a live Indic Token Tax &amp; cost simulator, (2) a side-by-side MiniLM vs. E5-Small semantic search comparison, (3) empirical benchmark tables, and (4) UTF-8 byte fragmentation inspection.</li>
-  <li><code>generate_pdf_report.py</code>: Compiles this 18-page A5 technical evaluation report via PyMuPDF (<code>fitz.Story</code>) with clickable Colab links.</li>
+  <li><code>generate_pdf_report.py</code>: Renders this formatted A4 technical evaluation report with embedded figures, team details, clickable links, and Appendix A.</li>
 </ul>
-
-<hr>
 
 <h2>7. Production Design Patterns &amp; Viva Defense Guide</h2>
 <h3>7.1 Production Architectural Recommendations</h3>
 <ul>
   <li><strong>Rule 1 (Select Multilingual Unigram Tokenizers):</strong> For regional-language interfaces or custom model fine-tuning, prioritize tokenizers with balanced multilingual or Indic-adapted vocabularies (e.g., XLM-RoBERTa, Gemma-2, or Indic-specialized tokenizers) to eliminate the 5x–9.4x BPE penalty.</li>
   <li><strong>Rule 2 (Mandate Contrastive Encoders for Indic Retrieval):</strong> Never deploy legacy distilled models such as <code>paraphrase-multilingual-MiniLM-L12-v2</code> on Bengali or Tamil vector search without re-alignment fine-tuning. Use contrastively trained encoders such as <code>multilingual-e5-small</code> (with appropriate <code>query: </code> prefixes) to preserve positive separation margins.</li>
-  <li><strong>Rule 3 (English-Pivot Translation Gateway for BPE APIs):</strong> When an organization is locked into a BPE-billed proprietary API, place a lightweight Indic-to-English translation step at the API gateway before embedding lookup and LLM synthesis, cutting token consumption by ~73%–86% on Tamil/Bengali prompts.</li>
+  <li><strong>Rule 3 (English-Pivot Gateway for BPE APIs):</strong> When an organization is locked into a BPE-billed proprietary API, place a lightweight Indic-to-English translation step at the API gateway before embedding lookup and LLM synthesis, cutting token consumption by ~73%–86% on Tamil/Bengali prompts.</li>
   <li><strong>Rule 4 (Language-Normalized Rate Quotas):</strong> Public sector AI portals should normalize rate limits and token budgets across scripts so regional-language citizens do not hit throttling walls 5–7 times earlier than English users.</li>
 </ul>
 
@@ -1044,19 +1167,19 @@ To convert the notebook experiments into a clean, reproducible software package,
   <em>Answer:</em> Self-attention scales quadratically with token length (<i>O</i>(<i>L</i><sup>2</sup>)), turning a 7.4x Tamil inflation into ~54.8x more attention FLOPs. It also expands KV-cache GPU memory by 7.4x, shrinks an 8k context window from ~6,200 English words to under ~850 Tamil words, and degrades reasoning depth per token budget.</li>
 </ol>
 
-<hr>
+<div class="page-break"></div>
 
 <h2>Appendix A: Complete 30-Query Parallel Corpus</h2>
 <p>
 Table 9 lists all 30 citizen-service intents (<code>P1</code>–<code>P30</code>) stored in <code>data/dataset.csv</code>, balanced across <em>Scheme enquiry</em>, <em>Status complaint</em>, and <em>Office lookup</em>.
 </p>
 <p class="caption">Table 9: Complete 30-query benchmark index (English reference prompts and intent labels).</p>
-<table>
+<table class="compact-table">
   <thead>
     <tr>
-      <th>ID</th>
-      <th>Intent Category</th>
-      <th>English Reference Query</th>
+      <th style="width: 10%;">ID</th>
+      <th style="width: 24%;">Intent Category</th>
+      <th style="width: 66%;">English Reference Query</th>
     </tr>
   </thead>
   <tbody>
@@ -1064,12 +1187,10 @@ Table 9 lists all 30 citizen-service intents (<code>P1</code>–<code>P30</code>
   </tbody>
 </table>
 
-<hr>
-
-<div class="callout" style="background-color: #f6f8fa; border-left: 3.5px solid #0d2137;">
-  <strong>Project Source Code &amp; Reproduction Environment:</strong><br>
-  The complete implementation, dataset, and reproducible experimental runs are hosted on Google Colab:<br>
-  <a href="https://colab.research.google.com/drive/1dwSxuGSHwO1t9HedjU5-ZbxrldAT24oa?usp=sharing"><strong>https://colab.research.google.com/drive/1dwSxuGSHwO1t9HedjU5-ZbxrldAT24oa?usp=sharing</strong></a>
+<div class="callout" style="background-color: #f8fafc; border-color: #cbd5e1; border-left-color: #0f172a;">
+  <div class="callout-title" style="color: #0f172a;">Project Source Code &amp; Reproduction Links</div>
+  <strong>Google Colab Notebook:</strong> <a href="https://colab.research.google.com/drive/1dwSxuGSHwO1t9HedjU5-ZbxrldAT24oa?usp=sharing">https://colab.research.google.com/drive/1dwSxuGSHwO1t9HedjU5-ZbxrldAT24oa?usp=sharing</a><br>
+  <strong>GitHub Repository:</strong> <a href="https://github.com/adinetech/LLM-mini_project">https://github.com/adinetech/LLM-mini_project</a>
 </div>
 
 </body>
@@ -1077,16 +1198,90 @@ Table 9 lists all 30 citizen-service intents (<code>P1</code>–<code>P30</code>
 """
 
 
-def generate_pdf(output_filename):
+def _find_chromium_binary():
+    candidates = [
+        shutil.which("google-chrome"),
+        shutil.which("chromium"),
+        shutil.which("brave-browser"),
+        "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+        "/Applications/Brave Browser.app/Contents/MacOS/Brave Browser",
+        "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
+    ]
+    for path in candidates:
+        if path and os.path.exists(path):
+            return path
+    return None
+
+
+def _stamp_page_footers(pdf_path):
+    """Stamp subtle running footer with page numbers onto pages 2+."""
+    doc = fitz.open(pdf_path)
+    total = len(doc)
+    for i, page in enumerate(doc):
+        if i == 0:
+            continue
+        w, h = page.rect.width, page.rect.height
+        y_line = h - 32
+        page.draw_line(fitz.Point(48, y_line), fitz.Point(w - 48, y_line), color=(0.82, 0.85, 0.90), width=0.6)
+        page.insert_text(
+            fitz.Point(48, h - 20),
+            "Multilingual Tokenization & Cross-Lingual Alignment — Case Study 85",
+            fontname="helv",
+            fontsize=7.5,
+            color=(0.45, 0.50, 0.58),
+        )
+        label = f"Page {i + 1} of {total}"
+        tw = fitz.get_text_length(label, fontname="helv", fontsize=7.5)
+        page.insert_text(
+            fitz.Point(w - 48 - tw, h - 20),
+            label,
+            fontname="helv",
+            fontsize=7.5,
+            color=(0.45, 0.50, 0.58),
+        )
+    temp_out = pdf_path + ".stamped.pdf"
+    doc.save(temp_out, garbage=4, deflate=True)
+    doc.close()
+    os.replace(temp_out, pdf_path)
+
+
+def generate_pdf(output_filename="Project_Report.pdf"):
     appendix_rows = build_appendix_rows("data/dataset.csv")
     rendered_html = HTML_TEMPLATE.replace("__APPENDIX_ROWS__", appendix_rows)
 
+    browser = _find_chromium_binary()
+    if browser:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            html_path = os.path.join(tmpdir, "report.html")
+            # Rewrite relative asset paths to absolute file:// paths for headless browser
+            abs_html = rendered_html.replace(
+                'src="results/', f'src="file://{os.path.abspath("results")}/'
+            )
+            with open(html_path, "w", encoding="utf-8") as f:
+                f.write(abs_html)
+            cmd = [
+                browser,
+                "--headless",
+                "--disable-gpu",
+                "--no-pdf-header-footer",
+                f"--print-to-pdf={os.path.abspath(output_filename)}",
+                f"file://{html_path}",
+            ]
+            subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        _stamp_page_footers(output_filename)
+        doc = fitz.open(output_filename)
+        page_count = len(doc)
+        doc.close()
+        print(f"Generated {output_filename} via Chromium ({page_count} A4 pages with clickable links & footers).")
+        return
+
+    # Fallback: PyMuPDF Story renderer if no Chromium browser is installed
     arch = fitz.Archive(".")
     story = fitz.Story(html=rendered_html, archive=arch)
     temp_pdf = "/tmp/temp_report.pdf"
     writer = fitz.DocumentWriter(temp_pdf)
-    rect = fitz.paper_rect("a5")
-    where = rect + (33, 32, -33, -32)
+    rect = fitz.paper_rect("a4")
+    where = rect + (48, 46, -48, -46)
 
     page_count = 0
     more = 1
@@ -1098,19 +1293,16 @@ def generate_pdf(output_filename):
         writer.end_page()
     writer.close()
 
-    # Open the generated PDF and add clickable links
     colab_url = "https://colab.research.google.com/drive/1dwSxuGSHwO1t9HedjU5-ZbxrldAT24oa?usp=sharing"
     doc = fitz.open(temp_pdf)
-    for _, page in enumerate(doc):
-        quads = page.search_for("colab.research.google.com")
-        for r in quads:
-            # Expand rectangle slightly to make clicking easier
-            clickable_rect = fitz.Rect(r.x0 - 2, r.y0 - 2, r.x1 + 100, r.y1 + 2)
-            page.insert_link({'kind': fitz.LINK_URI, 'from': clickable_rect, 'uri': colab_url})
-
+    for page in doc:
+        for r in page.search_for("colab.research.google.com"):
+            clickable_rect = fitz.Rect(r.x0 - 2, r.y0 - 2, r.x1 + 120, r.y1 + 2)
+            page.insert_link({"kind": fitz.LINK_URI, "from": clickable_rect, "uri": colab_url})
     doc.save(output_filename)
     doc.close()
-    print(f"Generated {output_filename} with {page_count} pages and clickable links.")
+    _stamp_page_footers(output_filename)
+    print(f"Generated {output_filename} via PyMuPDF fallback ({page_count} A4 pages).")
 
 
 if __name__ == "__main__":
