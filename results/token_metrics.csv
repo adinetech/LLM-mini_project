@@ -1,0 +1,13 @@
+tokenizer,language,avg_tokens,avg_chars_per_tok,avg_bytes_per_tok,avg_token_premium
+BPE (cl100k),English,10.77,5.19,5.19,1.0
+BPE (cl100k),Hindi,53.53,1.01,2.64,5.03
+BPE (cl100k),Bengali,63.77,0.81,2.18,5.94
+BPE (cl100k),Tamil,78.8,0.73,2.01,7.4
+SentencePiece (XLM-R),English,13.0,4.31,4.31,1.0
+SentencePiece (XLM-R),Hindi,15.23,3.59,9.41,1.18
+SentencePiece (XLM-R),Bengali,16.7,3.16,8.49,1.28
+SentencePiece (XLM-R),Tamil,15.8,3.67,10.11,1.23
+WordPiece (mBERT),English,12.27,4.59,4.59,1.0
+WordPiece (mBERT),Hindi,24.1,2.25,5.88,1.99
+WordPiece (mBERT),Bengali,25.6,2.03,5.45,2.11
+WordPiece (mBERT),Tamil,25.6,2.26,6.23,2.12

@@ -1,0 +1,7 @@
+Model,Language,Avg Parallel Sim (vs EN),Avg Unrelated Sim (Within Lang),Margin (Parallel - Unrelated),Rank-1 Acc (%),Rank-3 Acc (%)
+MiniLM-Multilingual,Hindi,0.842,0.246,0.597,100.0,100.0
+MiniLM-Multilingual,Bengali,0.339,0.594,-0.256,56.7,76.7
+MiniLM-Multilingual,Tamil,0.292,0.781,-0.489,36.7,60.0
+Multilingual-E5-Small,Hindi,0.888,0.78,0.109,100.0,100.0
+Multilingual-E5-Small,Bengali,0.875,0.79,0.085,100.0,100.0
+Multilingual-E5-Small,Tamil,0.874,0.81,0.065,93.3,96.7

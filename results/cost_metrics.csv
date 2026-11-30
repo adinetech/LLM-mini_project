@@ -1,0 +1,13 @@
+tokenizer,language,avg_tokens,monthly_tokens,monthly_cost_usd,extra_vs_english_usd,extra_vs_english_inr,surcharge_pct
+BPE (cl100k),English,10.77,538500,1.35,0.0,0.0,Baseline
+BPE (cl100k),Hindi,53.53,2676500,6.69,5.34,448.56,+396%
+BPE (cl100k),Bengali,63.77,3188500,7.97,6.62,556.08,+490%
+BPE (cl100k),Tamil,78.8,3940000,9.85,8.5,714.0,+630%
+SentencePiece (XLM-R),English,13.0,650000,1.62,0.0,0.0,Baseline
+SentencePiece (XLM-R),Hindi,15.23,761500,1.9,0.28,23.52,+17%
+SentencePiece (XLM-R),Bengali,16.7,835000,2.09,0.47,39.48,+29%
+SentencePiece (XLM-R),Tamil,15.8,790000,1.98,0.36,30.24,+22%
+WordPiece (mBERT),English,12.27,613500,1.53,0.0,0.0,Baseline
+WordPiece (mBERT),Hindi,24.1,1205000,3.01,1.48,124.32,+97%
+WordPiece (mBERT),Bengali,25.6,1280000,3.2,1.67,140.28,+109%
+WordPiece (mBERT),Tamil,25.6,1280000,3.2,1.67,140.28,+109%
